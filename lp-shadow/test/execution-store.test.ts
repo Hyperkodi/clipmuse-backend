@@ -2,10 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaExecutionStore } from '../src/execution/prismaStore.js';
 import { disconnectPrisma, getPrisma } from '../src/ledger/prisma.js';
 import type { ExecutionRequest } from '../src/execution/index.js';
+import { canRunLegacyDatabaseIntegrationTests } from './helpers/databaseIntegration.js';
 
-const hasDatabase = Boolean(process.env.DATABASE_URL);
+const canMutateExplicitScratchDatabase = canRunLegacyDatabaseIntegrationTests();
 
-describe.skipIf(!hasDatabase)('Postgres execution store', () => {
+describe.skipIf(!canMutateExplicitScratchDatabase)('Postgres execution store', () => {
   const prisma = getPrisma(process.env.DATABASE_URL ?? '');
   const store = new PrismaExecutionStore(prisma);
   let projectWalletId: string;

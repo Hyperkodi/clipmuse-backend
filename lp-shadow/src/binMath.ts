@@ -3,7 +3,7 @@
  *
  * Pure and synchronous: no clock, no network, no I/O imports. DLMM bins are
  * geometric, so every price here is derived from the active bin's price and the
- * bin step rather than from token decimals — that keeps the whole pure layer
+ * bin step rather than from token decimals: that keeps the whole pure layer
  * free of on-chain types.
  */
 import type { Params, PoolSnapshot, Signals } from './types.js';
@@ -37,7 +37,7 @@ export type RangePlan = {
 /**
  * Range width rule (§8).
  *
- * Slow vol sets the width — fast vol is for the `settled` flag and regime
+ * Slow vol sets the width: fast vol is for the `settled` flag and regime
  * detection only. Widen-in-chop and narrow-in-quiet fall out of this without
  * any extra rule.
  */

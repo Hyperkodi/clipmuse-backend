@@ -1,6 +1,6 @@
 /**
  * The only place the process is allowed to reason about wall-clock time zones.
- * Kept out of decision/ and virtual/ on purpose — those layers never read a
+ * Kept out of decision/ and virtual/ on purpose: those layers never read a
  * clock, they read `snapshot.ts`.
  */
 

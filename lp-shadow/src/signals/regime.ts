@@ -31,7 +31,7 @@ export function initRegimeState(): RegimeState {
 
 /**
  * "Settled" means price has stayed inside a `settleBandPct` band for at least
- * `settleMin` minutes — the guard against rebalancing into a trend (§8 gate d).
+ * `settleMin` minutes: the guard against rebalancing into a trend (§8 gate d).
  *
  * The window must actually span `settleMin` minutes of observations; a freshly
  * booted process with two ticks in it is not settled, it is uninformed.
@@ -106,7 +106,7 @@ export function updateRegime(
   const volTvl24h = volTvlFromSnapshot(snapshot);
   let volTvlBelowFloorSince = state.volTvlBelowFloorSince;
   if (volTvl24h === null) {
-    // Unknown is not "below floor" — never start an exit clock on missing data.
+    // Unknown is not "below floor" - never start an exit clock on missing data.
   } else if (volTvl24h < params.volTvlFloor) {
     volTvlBelowFloorSince ??= snapshot.ts;
   } else {

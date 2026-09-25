@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { disconnectPrisma, getPrisma } from '../src/ledger/prisma.js';
+import { canRunLegacyDatabaseIntegrationTests } from './helpers/databaseIntegration.js';
 
-const hasDatabase = Boolean(process.env.DATABASE_URL);
+const canMutateExplicitScratchDatabase = canRunLegacyDatabaseIntegrationTests();
 
-describe.skipIf(!hasDatabase)('custodial ledger schema', () => {
+describe.skipIf(!canMutateExplicitScratchDatabase)('custodial ledger schema', () => {
   const prisma = getPrisma(process.env.DATABASE_URL ?? '');
 
   async function truncateTouchedTables() {

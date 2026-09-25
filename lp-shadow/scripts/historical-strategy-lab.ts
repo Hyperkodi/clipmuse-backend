@@ -92,7 +92,7 @@ function assertPermanent(
 }
 
 async function main() {
-  process.stdout.write('Initial liquidity lab — permanent launch positions across 24 Meteora paths\n');
+  process.stdout.write('Initial liquidity lab - permanent launch positions across 24 Meteora paths\n');
   process.stdout.write('Fetching each pool\'s first 72 hours of 30-minute OHLCV...\n');
   const loaded: LoadedLaunch[] = [];
   for (const launch of HISTORICAL_LAUNCHES) {

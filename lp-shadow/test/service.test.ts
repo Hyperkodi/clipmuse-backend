@@ -1,14 +1,14 @@
 /**
  * Service-layer tests: the contract the bot builds against.
  *
- * The Meteora data API is mocked; Postgres is real. DB-backed suites skip
- * themselves when DATABASE_URL is not set, same as loop.test.ts. Run with
- *   DATABASE_URL=... RPC_URL=... pnpm test
- * against a scratch database — it truncates every table it touches.
+ * The Meteora data API is mocked; Postgres is real. This DB-backed suite runs
+ * only with the explicit legacy scratch opt-in, not merely when dotenv has
+ * loaded DATABASE_URL. It truncates every table it touches.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { canRunLegacyDatabaseIntegrationTests } from './helpers/databaseIntegration.js';
 
-const hasDatabase = Boolean(process.env.DATABASE_URL);
+const canMutateExplicitScratchDatabase = canRunLegacyDatabaseIntegrationTests();
 
 vi.mock('../src/poller/meteoraApi.js', () => ({
   meteoraApiBase: vi.fn(() => 'mock://meteora'),
@@ -35,7 +35,7 @@ import { addPool, previewPool, resolvePoolRow, transitionMode } from '../src/ser
 import { runReplayForPool } from '../src/service/replay.js';
 import { getVerdict, getWhy } from '../src/service/reports.js';
 
-// Any well-formed base58 32-byte strings work — the chain is never contacted.
+// Any well-formed base58 32-byte strings work - the chain is never contacted.
 const POOL_A = '11111111111111111111111111111111';
 const POOL_B = 'So11111111111111111111111111111111111111112';
 
@@ -77,7 +77,7 @@ describe('previewPool error mapping', () => {
   });
 });
 
-describe.skipIf(!hasDatabase)('service layer', () => {
+describe.skipIf(!canMutateExplicitScratchDatabase)('service layer', () => {
   const prisma = getPrisma(process.env.DATABASE_URL ?? '');
   const configParams = toParams(loadRawConfig(), BINS_PER_CLASSIC_POSITION);
 
@@ -133,7 +133,7 @@ describe.skipIf(!hasDatabase)('service layer', () => {
       redeemHandoff(prisma, second.token, 'contested-chat'),
       'CHAT_ALREADY_LINKED',
     );
-    // The failed redeem must not have consumed the token — it still works in
+    // The failed redeem must not have consumed the token - it still works in
     // the right chat.
     const redeemed = await redeemHandoff(prisma, second.token, 'owner-b-own-chat');
     expect(redeemed.externalUserId).toBe('owner-b');
@@ -415,7 +415,7 @@ describe.skipIf(!hasDatabase)('service layer', () => {
     const row = await resolvePoolRow(prisma, tenantId, 'WSOL-USDC');
     const report = await runReplayForPool(prisma, row, configParams);
 
-    // The first row is what this pool actually runs — anything else invites
+    // The first row is what this pool actually runs - anything else invites
     // reading a variant the pool never ran as its own record.
     expect(report.results[0]!.variant).toBe(`stamped v${row.strategyVersion.version}`);
     // And it is not duplicated by an identical shipped-defaults "baseline".

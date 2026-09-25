@@ -81,6 +81,17 @@ describe('initial-liquidity launch planner', () => {
         (point, index, values) => index === 0 || point.maxOrderSol >= values[index - 1]!.maxOrderSol,
       ),
     ).toBe(true);
+    expect(plan.buyer.exhaustion.quoteRequiredSol).toBeGreaterThan(0);
+    expect(plan.buyer.exhaustion.tokensReceived).toBeGreaterThan(0);
+    expect(plan.seller.averageImpactCapacity.map((point) => point.maxAverageImpactBps)).toEqual([
+      50,
+      100,
+      200,
+      500,
+    ]);
+    expect(plan.seller.averageImpactCapacity.every((point) => point.maxOrderTokens > 0)).toBe(true);
+    expect(plan.seller.exhaustion.tokensRequired).toBeGreaterThan(0);
+    expect(plan.seller.exhaustion.quoteAvailableSol).toBeGreaterThan(0);
     expect(plan.durability.capacityImpactBps).toBe(100);
     expect(plan.durability.checkpoints).toHaveLength(9);
     expect(plan.durability.checkpoints.find((point) => point.requestedPriceChangePct === 0)).toMatchObject({
@@ -133,6 +144,7 @@ describe('initial-liquidity launch planner', () => {
     expect(() => planInitialLiquidity({ ...launch, totalBins: 71 })).toThrow(/70-bin/i);
     expect(() => planInitialLiquidity({ ...launch, binStepBps: 0 })).toThrow(/bin step/i);
     expect(() => planInitialLiquidity({ ...launch, buyerOrderSol: -1 })).toThrow(/buyer order/i);
+    expect(() => planInitialLiquidity({ ...launch, sellerOrderSolValue: -1 })).toThrow(/seller order/i);
     expect(() => planInitialLiquidity({ ...launch, baseFeeBps: 10_001 })).toThrow(/base fee/i);
   });
 });

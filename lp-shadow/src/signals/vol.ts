@@ -4,7 +4,7 @@
  * Snapshots arrive on a roughly fixed interval but ticks get skipped whenever
  * an RPC call fails, so spacing is treated as irregular throughout. Each return
  * contributes a variance *rate* (r^2 / dt) rather than a raw squared return,
- * and the decay factor is derived from the actual elapsed time — a 90-second
+ * and the decay factor is derived from the actual elapsed time: a 90-second
  * gap decays twice as much as a 45-second one.
  */
 

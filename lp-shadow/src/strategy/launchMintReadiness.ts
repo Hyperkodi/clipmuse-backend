@@ -31,7 +31,10 @@ export function assessLaunchMintReadiness(
   if (!expectedSupply.isFinite() || !expectedSupply.isPositive()) {
     throw new Error('expected token supply must be a finite positive amount');
   }
-  const safety = screenTokenMint(mint.safety, requirement.founderAddress);
+  const safety = screenTokenMint(mint.safety, {
+    mode: 'SELF_LAUNCH',
+    founderAddress: requirement.founderAddress,
+  });
   const blockers = [...safety.refusals];
   if (mint.decimals !== requirement.expectedDecimals) {
     blockers.push(

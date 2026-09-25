@@ -10,7 +10,7 @@
  *
  * Free host is https://lite-api.jup.ag; the keyed host is https://api.jup.ag and
  * is used automatically when JUPITER_API_KEY is set. Only the /quote endpoint is
- * called — never /swap, which is what builds a transaction.
+ * called: never /swap, which is what builds a transaction.
  */
 import { fetchJson } from './http.js';
 
@@ -97,7 +97,7 @@ export async function fetchQuote(args: {
   // A malformed or missing amount must be a *failure*, not a number. Passing
   // NaN back would make swapOutValueUsd NaN, which makes the whole cost
   // estimate NaN, which makes the rebalance cost-coverage comparison false
-  // forever — silently disabling rebalancing while every log line still looks
+  // forever - silently disabling rebalancing while every log line still looks
   // healthy. Throwing routes it to the caller's fallback, which prices the
   // swap pessimistically instead.
   if (!Number.isFinite(inAmount) || inAmount <= 0) {

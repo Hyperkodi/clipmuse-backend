@@ -3,7 +3,7 @@
  *
  * PURE: `decide` is a function of its arguments and nothing else. No clock
  * reads, no network, no imports from poller/ledger/report. That is what makes
- * the replay harness (§11) worth trusting — re-running stored snapshots through
+ * the replay harness (§11) worth trusting: re-running stored snapshots through
  * this function reproduces exactly what the live loop decided.
  */
 import { DAYS_PER_YEAR, edgeOvershoot, isInRange, planRange } from '../binMath.js';
@@ -134,7 +134,7 @@ export function decide(
     detail: signals.settled
       ? `price inside +/-${fmt(params.settleBandPct)}% band for ${fmt(params.settleMin)}min`
       : `price still running (not inside +/-${fmt(params.settleBandPct)}% band for ` +
-        `${fmt(params.settleMin)}min) — do not rebalance into a trend`,
+        `${fmt(params.settleMin)}min) - do not rebalance into a trend`,
   });
 
   const plan = planRange(snapshot.activeBinId, snapshot.binStepBps, signals, params);
@@ -194,7 +194,7 @@ export function decide(
   const failed = gates.filter((g) => !g.pass);
   if (failed.length > 0) {
     reasons.push(
-      `HOLD: closest rebalance gate(s) still open — ${failed.map((g) => g.name).join(', ')}`,
+      `HOLD: closest rebalance gate(s) still open - ${failed.map((g) => g.name).join(', ')}`,
     );
   } else {
     reasons.push('HOLD: no gate fired');

@@ -8,7 +8,7 @@ import type { BenchmarkMarks, BenchmarkState, PoolSnapshot, VirtualPosition } fr
 import { positionValueQuote } from './position.js';
 
 /**
- * HODL is the t0 token basket, held untouched. This is the bar to beat — if the
+ * HODL is the t0 token basket, held untouched. This is the bar to beat: if the
  * strategy cannot clear it net of costs, the strategy is not worth running.
  *
  * The full-range proxy is a v2-style constant-product LP: V(p) = V0 * sqrt(p/p0).
@@ -36,8 +36,8 @@ export function initBenchmarks(
  *
  * Deliberately crude, and labeled as such everywhere it is reported: it treats
  * the proxy as if it held `V/TVL` of the pool, which over-credits a full-range
- * position in a concentrated pool. It exists to answer one question — is
- * concentration adding anything? — not to be accurate.
+ * position in a concentrated pool. It exists to answer one question: is
+ * concentration adding anything?: not to be accurate.
  */
 export function creditFullRangeFees(
   state: BenchmarkState,

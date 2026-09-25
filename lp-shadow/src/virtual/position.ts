@@ -1,6 +1,6 @@
 /**
  * The virtual position: a simulated DLMM position that is marked, accrues fees,
- * compounds, rebalances and exits exactly as the strategy says it should — and
+ * compounds, rebalances and exits exactly as the strategy says it should: and
  * touches nothing on chain.
  *
  * PURE: every function takes state and returns new state. No clock, no network,
@@ -111,7 +111,7 @@ export function distributeByShape(
  * Bins below the active bin hold quote only, bins above hold base only, and the
  * active bin is split down the middle. Because the base deposited into a high
  * bin is bought at *today's* price, equal token amounts per bin also means
- * equal current value per bin — so the position marks at exactly `valueQuote`
+ * equal current value per bin: so the position marks at exactly `valueQuote`
  * at the moment it is opened.
  */
 export function distributeSpot(
@@ -337,6 +337,74 @@ export function simulateBuyerSwap(
   };
 }
 
+export type SellerSwapSimulation = {
+  requestedBase: number;
+  filledBase: number;
+  quoteReceived: number;
+  averagePrice: number | null;
+  slippageBps: number;
+  fillRate: number;
+};
+
+/**
+ * Simulates a base-to-quote seller walking only this virtual position's bins.
+ * Like the buyer simulation, it deliberately excludes other LPs and fees.
+ */
+export function simulateSellerSwap(
+  position: VirtualPosition,
+  snapshot: PoolSnapshot,
+  requestedBase: number,
+): SellerSwapSimulation {
+  if (!Number.isFinite(requestedBase) || requestedBase < 0) {
+    throw new Error('seller base notional must be finite and non-negative');
+  }
+  if (position.status === 'EXITED' || requestedBase === 0) {
+    return {
+      requestedBase,
+      filledBase: 0,
+      quoteReceived: 0,
+      averagePrice: null,
+      slippageBps: 0,
+      fillRate: requestedBase === 0 ? 1 : 0,
+    };
+  }
+
+  let remaining = requestedBase;
+  let filledBase = 0;
+  let quoteReceived = 0;
+  const buyBins = position.bins
+    .filter((bin) => bin.binId <= snapshot.activeBinId && bin.quote > 0)
+    .sort((a, b) => b.binId - a.binId);
+  for (const bin of buyBins) {
+    if (remaining <= 0) break;
+    const price = binPrice(
+      bin.binId,
+      snapshot.activeBinId,
+      snapshot.activePrice,
+      snapshot.binStepBps,
+    );
+    if (!(price > 0)) continue;
+    const fillBase = Math.min(remaining, bin.quote / price);
+    filledBase += fillBase;
+    quoteReceived += fillBase * price;
+    remaining -= fillBase;
+  }
+
+  const averagePrice = filledBase > 0 ? quoteReceived / filledBase : null;
+  const slippageBps =
+    averagePrice !== null && snapshot.activePrice > 0
+      ? Math.max(0, (1 - averagePrice / snapshot.activePrice) * 10_000)
+      : 0;
+  return {
+    requestedBase,
+    filledBase,
+    quoteReceived,
+    averagePrice,
+    slippageBps,
+    fillRate: requestedBase > 0 ? filledBase / requestedBase : 1,
+  };
+}
+
 /** Quote a buyer can spend before reaching the requested marginal impact. */
 export function buyDepthWithinPriceImpact(
   position: VirtualPosition,
@@ -364,6 +432,15 @@ export type BuyerAverageImpactCapacity = {
   maxAverageImpactBps: number;
   maxOrderQuote: number;
   baseReceived: number;
+  averagePrice: number | null;
+  actualImpactBps: number;
+};
+
+export type SellerAverageImpactCapacity = {
+  maxAverageImpactBps: number;
+  maxOrderBase: number;
+  openingValueQuote: number;
+  quoteReceived: number;
   averagePrice: number | null;
   actualImpactBps: number;
 };
@@ -437,12 +514,82 @@ export function buyCapacityAtAverageImpact(
   };
 }
 
+/** Maximum fully filled token sale whose average execution price stays within the limit. */
+export function sellCapacityAtAverageImpact(
+  position: VirtualPosition,
+  snapshot: PoolSnapshot,
+  maxAverageImpactBps: number,
+): SellerAverageImpactCapacity {
+  if (!Number.isFinite(maxAverageImpactBps) || maxAverageImpactBps < 0) {
+    throw new Error('maximum average price impact must be finite and non-negative');
+  }
+  if (position.status === 'EXITED' || !(snapshot.activePrice > 0)) {
+    return {
+      maxAverageImpactBps,
+      maxOrderBase: 0,
+      openingValueQuote: 0,
+      quoteReceived: 0,
+      averagePrice: null,
+      actualImpactBps: 0,
+    };
+  }
+  const totalBuyCapacity = position.bins.reduce((total, bin) => {
+    if (bin.binId > snapshot.activeBinId || bin.quote <= 0) return total;
+    const price = binPrice(
+      bin.binId,
+      snapshot.activeBinId,
+      snapshot.activePrice,
+      snapshot.binStepBps,
+    );
+    return price > 0 ? total + bin.quote / price : total;
+  }, 0);
+  if (!(totalBuyCapacity > 0)) {
+    return {
+      maxAverageImpactBps,
+      maxOrderBase: 0,
+      openingValueQuote: 0,
+      quoteReceived: 0,
+      averagePrice: null,
+      actualImpactBps: 0,
+    };
+  }
+  const full = simulateSellerSwap(position, snapshot, totalBuyCapacity);
+  if (full.slippageBps <= maxAverageImpactBps) {
+    return {
+      maxAverageImpactBps,
+      maxOrderBase: full.filledBase,
+      openingValueQuote: full.filledBase * snapshot.activePrice,
+      quoteReceived: full.quoteReceived,
+      averagePrice: full.averagePrice,
+      actualImpactBps: full.slippageBps,
+    };
+  }
+
+  let low = 0;
+  let high = totalBuyCapacity;
+  for (let iteration = 0; iteration < 80; iteration += 1) {
+    const middle = (low + high) / 2;
+    const simulated = simulateSellerSwap(position, snapshot, middle);
+    if (simulated.slippageBps <= maxAverageImpactBps) low = middle;
+    else high = middle;
+  }
+  const result = simulateSellerSwap(position, snapshot, low);
+  return {
+    maxAverageImpactBps,
+    maxOrderBase: result.filledBase,
+    openingValueQuote: result.filledBase * snapshot.activePrice,
+    quoteReceived: result.quoteReceived,
+    averagePrice: result.averagePrice,
+    actualImpactBps: result.slippageBps,
+  };
+}
+
 /**
  * DLMM pays swap fees only to liquidity in the active bin, so our take is our
  * share of that bin (§9).
  *
  * `poolFeesIntervalUsd` is derived from the pool's reported fee stats, which is
- * an approximation — it attributes pool-wide fees to the interval rather than
+ * an approximation: it attributes pool-wide fees to the interval rather than
  * reading per-bin fee growth on chain. Good enough to score a strategy, not
  * good enough to reconcile against a real position.
  */

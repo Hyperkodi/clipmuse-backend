@@ -6,7 +6,7 @@
  *   pnpm exec tsx scripts/seed-synthetic.ts --hours 48 --wipe
  *   pnpm replay --from 2026-01-01 --dry-run
  *
- * This writes to the `Snapshot` table only. It is a local development aid — do
+ * This writes to the `Snapshot` table only. It is a local development aid: do
  * not point it at the database that holds a real shadow run, and never treat
  * its output as evidence about the strategy.
  */

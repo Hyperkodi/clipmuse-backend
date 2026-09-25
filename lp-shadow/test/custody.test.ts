@@ -1,4 +1,10 @@
-import { PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import {
+  PublicKey,
+  SystemProgram,
+  Transaction,
+  TransactionMessage,
+  VersionedTransaction,
+} from '@solana/web3.js';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -97,5 +103,42 @@ describe('cloud KMS boundary', () => {
     const adapter = new CloudKmsAdapter();
     await expect(adapter.generateDataKey()).rejects.toThrow(/TODO.*KMS/i);
     await expect(adapter.decryptDataKey(Uint8Array.of(1))).rejects.toThrow(/TODO.*KMS/i);
+  });
+});
+
+describe('multi-signer transactions', () => {
+  it('preserves a co-signature instead of discarding it', async () => {
+    // Some Meteora instructions require a second signer: placing a limit order
+    // needs the limit-order account itself to sign, and creating a position
+    // needs the position account. Transaction.sign() resets the signature list
+    // to only the signers it was handed, so the second custody call would
+    // silently drop the first signature and the transaction would be rejected
+    // on submission for a missing signature.
+    const kms = LocalKmsAdapter.fromEnvironment({ LPBOT_LOCAL_KMS_MASTER_KEY: masterKey });
+    const payer = await createEncryptedWallet(kms);
+    const coSigner = await createEncryptedWallet(kms);
+    const payerAddress = new PublicKey(payer.publicKey);
+    const coSignerAddress = new PublicKey(coSigner.publicKey);
+
+    const instruction = SystemProgram.transfer({
+      fromPubkey: payerAddress,
+      toPubkey: coSignerAddress,
+      lamports: 1,
+    });
+    instruction.keys.push({
+      pubkey: coSignerAddress,
+      isSigner: true,
+      isWritable: false,
+    });
+    const transaction = new Transaction().add(instruction);
+    transaction.feePayer = payerAddress;
+    transaction.recentBlockhash = PublicKey.default.toBase58();
+
+    await signTransaction(kms, coSigner, transaction, 'devnet');
+    const signed = await signTransaction(kms, payer, transaction, 'devnet');
+
+    const present = signed.signatures.filter((entry) => entry.signature !== null);
+    expect(present).toHaveLength(2);
+    expect(signed.verifySignatures()).toBe(true);
   });
 });

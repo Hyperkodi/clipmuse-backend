@@ -2,8 +2,8 @@
  * The quote client's failure behaviour.
  *
  * A quote that comes back malformed must FAIL, not return NaN. The distinction
- * matters because the caller already handles a failed quote gracefully — it
- * falls back to pricing the swap pessimistically — whereas a NaN propagates
+ * matters because the caller already handles a failed quote gracefully: it
+ * falls back to pricing the swap pessimistically: whereas a NaN propagates
  * into the cost estimate, makes every comparison against it false, and
  * silently disables rebalancing for the life of the run while the logs stay
  * clean.

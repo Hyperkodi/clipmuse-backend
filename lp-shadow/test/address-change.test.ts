@@ -5,10 +5,11 @@ import {
   confirmAddressChange,
   requestAddressChange,
 } from '../src/service/addressChanges.js';
+import { canRunLegacyDatabaseIntegrationTests } from './helpers/databaseIntegration.js';
 
-const hasDatabase = Boolean(process.env.DATABASE_URL);
+const canMutateExplicitScratchDatabase = canRunLegacyDatabaseIntegrationTests();
 
-describe.skipIf(!hasDatabase)('withdrawal address changes', () => {
+describe.skipIf(!canMutateExplicitScratchDatabase)('withdrawal address changes', () => {
   const prisma = getPrisma(process.env.DATABASE_URL ?? '');
   let tenantId: string;
 

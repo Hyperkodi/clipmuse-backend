@@ -18,7 +18,7 @@ import {
 
 /** Verbatim from docs/FRONTEND_TELEGRAM_BOT.md §5. */
 const NOT_REGISTERED =
-  "This chat isn't linked to an account yet. Ask the Armara bot for an LP-agent link — it hands you off here with a one-time token.";
+  "This chat isn't linked to an account yet. Ask the Armara bot for an LP-agent link - it hands you off here with a one-time token.";
 
 const CHAT = String(TEST_CHAT_ID);
 
@@ -36,7 +36,7 @@ type CommandCase = {
 
 /**
  * The read/act commands. `argsWithRef` encodes the contract from §4: the raw
- * remainder is passed verbatim to the service, which does the matching — and
+ * remainder is passed verbatim to the service, which does the matching: and
  * the two commands that take no `[pool]` must ignore a trailing word rather
  * than quietly turning it into a filter.
  */
@@ -61,7 +61,7 @@ const COMMANDS: CommandCase[] = [
     argsWithoutRef: ['tenant-1', undefined],
     argsWithRef: ['tenant-1', 'SOL-USDC'],
     contains: [
-      'Why — SOL-USDC',
+      'Why - SOL-USDC',
       'REBALANCE',
       '• b. oor dwell PASS: 47.0min out of range, needs 30.0min',
       'Since then: HOLD ×91',
@@ -85,7 +85,7 @@ const COMMANDS: CommandCase[] = [
     method: 'runReplay',
     argsWithoutRef: ['tenant-1', undefined],
     argsWithRef: ['tenant-1', 'SOL-USDC'],
-    contains: ['Replay — SOL-USDC', 'Snapshots: 1440', 'stamped v1', '+$32.10'],
+    contains: ['Replay - SOL-USDC', 'Snapshots: 1440', 'stamped v1', '+$32.10'],
   },
   {
     command: '/verdict',
@@ -93,7 +93,7 @@ const COMMANDS: CommandCase[] = [
     argsWithoutRef: ['tenant-1', undefined],
     argsWithRef: ['tenant-1', 'SOL-USDC'],
     contains: [
-      'Verdict — SOL-USDC',
+      'Verdict - SOL-USDC',
       '❌ shadow window 12.5d / 28d',
       '✅ strategy beats HODL',
       'KEEP SHADOWING.',
@@ -118,6 +118,7 @@ const COMMANDS: CommandCase[] = [
 /** Every command that must refuse to do anything for an unlinked chat (§4). */
 const GATED_COMMANDS = [
   '/add So11111111111111111111111111111111111111112',
+  '/liquidity EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
   '/pools',
   '/status',
   '/why',
@@ -169,7 +170,7 @@ describe('command routing', () => {
   it('passes an awkward pool reference through untouched apart from trimming', async () => {
     // The service owns matching (id / address / label, case-insensitive), so
     // the bot must not split on whitespace, lowercase, or HTML-escape the ref
-    // on the way in — any of those would silently change which pool is meant.
+    // on the way in - any of those would silently change which pool is meant.
     const service = createFakeService();
     const harness = createHarness(service);
 
@@ -227,7 +228,7 @@ describe('tenant gate', () => {
 
       expect(lookups).toEqual([CHAT]);
       // Overridden methods bypass the recorder, so an empty `calls` is proof
-      // that no other service method ran — nothing acts before the gate.
+      // that no other service method ran - nothing acts before the gate.
       expect(service.calls).toEqual([]);
       expect(harness.texts()).toEqual([NOT_REGISTERED]);
     },
@@ -359,7 +360,7 @@ describe('/status HTML', () => {
     // time would show users literal &amp;amp; and &lt;b&gt; instead of a
     // formatted report.
     const html =
-      '<b>lp-shadow — SOL-USDC</b>\nNAV $10,180.22 &amp; HODL $10,148.12\nfees > costs\n<pre>in range 82%</pre>';
+      '<b>lp-shadow - SOL-USDC</b>\nNAV $10,180.22 &amp; HODL $10,148.12\nfees > costs\n<pre>in range 82%</pre>';
     const service = createFakeService({
       getStatus: async () => ({ pool: FAKE_POOL, html, verdictPass: false }),
     });
@@ -379,6 +380,7 @@ describe('transport invariants', () => {
     const commands = [
       '/start',
       '/help',
+      '/liquidity',
       '/pools',
       '/status',
       '/why',

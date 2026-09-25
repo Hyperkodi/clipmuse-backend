@@ -17,7 +17,9 @@ import {
   markPosition,
   openPosition,
   positionValueQuote,
+  sellCapacityAtAverageImpact,
   simulateBuyerSwap,
+  simulateSellerSwap,
 } from '../src/virtual/position.js';
 
 const baseline = toParams(loadRawConfig('config/default.toml'), BINS_PER_CLASSIC_POSITION);
@@ -120,6 +122,26 @@ describe('strategy distribution simulation', () => {
     expect(capacity.maxOrderQuote).toBeGreaterThan(0);
     expect(capacity.actualImpactBps).toBeLessThanOrEqual(20 + 1e-8);
     const beyond = simulateBuyerSwap(position, snap, capacity.maxOrderQuote + 1);
+    expect(beyond.slippageBps).toBeGreaterThan(20);
+  });
+
+  it('walks per-bin buy-side liquidity to measure seller capacity, fill, and slippage', () => {
+    const snap = stored(0, { activeBinId: 100, activePrice: 100, binStepBps: 25 }).snapshot;
+    const position = openPosition(snap, 98, 102, 10_000);
+    const smallSell = simulateSellerSwap(position, snap, 10);
+    const oversizedSell = simulateSellerSwap(position, snap, 100);
+
+    expect(smallSell.filledBase).toBeCloseTo(10, 8);
+    expect(smallSell.fillRate).toBeCloseTo(1, 8);
+    expect(smallSell.slippageBps).toBeGreaterThanOrEqual(0);
+    expect(oversizedSell.fillRate).toBeGreaterThan(0);
+    expect(oversizedSell.fillRate).toBeLessThan(1);
+
+    const capacity = sellCapacityAtAverageImpact(position, snap, 20);
+    expect(capacity.maxOrderBase).toBeGreaterThan(0);
+    expect(capacity.openingValueQuote).toBeGreaterThan(0);
+    expect(capacity.actualImpactBps).toBeLessThanOrEqual(20 + 1e-8);
+    const beyond = simulateSellerSwap(position, snap, capacity.maxOrderBase + 1);
     expect(beyond.slippageBps).toBeGreaterThan(20);
   });
 });

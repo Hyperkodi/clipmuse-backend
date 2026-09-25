@@ -2,8 +2,8 @@
  * /replay for the bot: the sweep from config/sweep.toml over one pool's stored
  * snapshots, sized at that pool's NAV.
  *
- * Unlike `pnpm replay`, nothing is persisted — a chat command run twice should
- * not leave twice the rows — and the window defaults to the last 30 days
+ * Unlike `pnpm replay`, nothing is persisted: a chat command run twice should
+ * not leave twice the rows: and the window defaults to the last 30 days
  * rather than all history, because this runs synchronously in the bot process
  * on a user-repeatable command and a long-shadowed pool's full history is
  * hundreds of thousands of rows. The CLI remains the way to replay everything
@@ -12,7 +12,7 @@
  * The first row is always the pool's *stamped* strategy, not the shipped
  * defaults. Once config/default.toml drifts from the version a pool carries,
  * a "baseline" taken from the file would describe a strategy that never ran on
- * that pool — and every other variant's delta would be measured against it.
+ * that pool: and every other variant's delta would be measured against it.
  */
 import { fileURLToPath } from 'node:url';
 import { applyOverrides, loadRawConfig } from '../config.js';
@@ -27,7 +27,7 @@ import type { ReplayReport } from './types.js';
 
 const MS_PER_DAY = 86_400_000;
 const DEFAULT_WINDOW_DAYS = 30;
-/** Located relative to this file, not the process cwd — see config.ts. */
+/** Located relative to this file, not the process cwd - see config.ts. */
 const SWEEP_FILE = fileURLToPath(new URL('../../config/sweep.toml', import.meta.url));
 
 export async function runReplayForPool(
@@ -46,13 +46,13 @@ export async function runReplayForPool(
     return { pool, fromTs: from.toISOString(), toTs: to.toISOString(), snapshots: 0, results: [] };
   }
 
-  // The pool's own identity and size, exactly as the replay CLI overlays them —
+  // The pool's own identity and size, exactly as the replay CLI overlays them -
   // sizing changes the answer, so the TOML default must not leak in. Config
   // problems (missing sweep file, emptied variants, drifted override paths)
-  // are operational conditions, not bugs — surface them as ServiceErrors the
+  // are operational conditions, not bugs - surface them as ServiceErrors the
   // bot can show.
   // The strategy this pool is actually stamped with, run first and named for
-  // its version — the row users read as "what my pool did".
+  // its version - the row users read as "what my pool did".
   const stamped: Variant = {
     name: `stamped v${row.strategyVersion.version}`,
     params: poolParams(configParams, row),
@@ -78,7 +78,7 @@ export async function runReplayForPool(
   } catch (err) {
     throw new ServiceError(
       'INVALID_INPUT',
-      `The replay sweep configuration is unavailable — an operator needs to look at config/sweep.toml (${errorMessage(err)}).`,
+      `The replay sweep configuration is unavailable - an operator needs to look at config/sweep.toml (${errorMessage(err)}).`,
     );
   }
 

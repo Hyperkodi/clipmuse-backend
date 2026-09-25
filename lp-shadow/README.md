@@ -112,7 +112,7 @@ curl -s 'https://dlmm.datapi.meteora.ag/pools?search=SOL-USDC&sort_key=tvl&order
 | `pnpm dev` | run the shadow loop against the configured pool |
 | `pnpm bot` | run the Telegram bot layer (front-end workstream) |
 | `pnpm handoff:issue --user <id> --label <label>` | mint a one-time deep-link token for a tenant handoff |
-| `pnpm test` | vitest; the loop integration tests skip themselves without `DATABASE_URL` |
+| `pnpm test` | vitest; destructive database integration suites stay skipped unless an operator explicitly opts into a matching scratch database |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm lint` | ESLint, including the purity boundary rule |
 | `pnpm strategy:lab` | deterministic synthetic profile stress suite |
@@ -124,6 +124,15 @@ curl -s 'https://dlmm.datapi.meteora.ag/pools?search=SOL-USDC&sort_key=tvl&order
 | `pnpm strategy:lab [-- --json]` | compare all three complete profiles across deterministic stress scenarios; synthetic results are not launch approval |
 | `pnpm report --print-only [--pool <id>]` | build the daily report on demand |
 | `pnpm exec tsx scripts/seed-synthetic.ts --hours 48 --wipe` | fill a scratch database with synthetic snapshots to smoke-test the pipeline |
+
+The legacy database integration suites truncate tables. They are deliberately
+**not** enabled merely by a `DATABASE_URL` from `.env`. To run them, an operator
+must explicitly set `LP_SHADOW_RUN_DATABASE_INTEGRATION_TESTS=true`, set
+`LP_SHADOW_DATABASE_TEST_MARKER=lp_shadow_integration_scratch`, and use a
+disposable database whose name contains `lp_shadow_integration_scratch`.
+That marker is intentionally different from `stage0_approval_scratch`, so the
+broad legacy truncation suites cannot be enabled against the narrow Stage 0
+approval-store scratch database.
 
 Current initial-liquidity decisions, modeled trade-offs, and blockers are in
 [`docs/INITIAL_LIQUIDITY_READINESS.md`](docs/INITIAL_LIQUIDITY_READINESS.md).

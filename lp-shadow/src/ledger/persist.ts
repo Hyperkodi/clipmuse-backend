@@ -106,7 +106,7 @@ export async function saveVirtualEvent(
       costsPaidQ: decRequired(position.cumCostsQuote),
       navUsd: decRequired(navUsd),
       // `bins` rides along so the loop can rebuild the exact per-bin inventory
-      // after a restart — the aggregate columns alone would lose it.
+      // after a restart - the aggregate columns alone would lose it.
       detailJson: { ...detail, position: serializePosition(position) } as unknown as InputJsonValue,
     },
   });
@@ -198,5 +198,5 @@ export async function writeCursor(
 export const CURSOR_CUMULATIVE_FEES = 'pool:cumulativeTradeFeeUsd';
 /** Scoped to a ManagedPool. */
 export const CURSOR_BENCHMARK_STATE = 'benchmark:state';
-/** Scoped to a Tenant — one report per chat per day, covering all their pools. */
+/** Scoped to a Tenant - one report per chat per day, covering all their pools. */
 export const CURSOR_LAST_DAILY_REPORT = 'report:lastDailyReportDay';

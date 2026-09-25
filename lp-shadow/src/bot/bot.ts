@@ -1,6 +1,9 @@
 import { Bot, Context, InlineKeyboard } from 'grammy';
 import {
   ServiceError,
+  type DevnetStage0BotPort,
+  type DevnetStage0BotTenantCapability,
+  type DevnetStage0ReviewCandidate,
   type LpShadowService,
   type PoolPreview,
   type TenantRef,
@@ -9,6 +12,10 @@ import {
   chunkMessage,
   escapeHtml,
   renderAddConfirmation,
+  renderAdditionalLiquidityAnalysis,
+  renderDevnetStage0ApprovalConfirmation,
+  renderDevnetStage0ApprovalReceipt,
+  renderDevnetStage0ReviewCandidate,
   renderInitialLiquidityPlan,
   renderPoolPreview,
   renderPools,
@@ -27,15 +34,17 @@ const WELCOME = [
 ].join('\n');
 
 const NOT_REGISTERED =
-  "This chat isn't linked to an account yet. Ask the Armara bot for an LP-agent link — it hands you off here with a one-time token.";
+  "This chat isn't linked to an account yet. Ask the Armara bot for an LP-agent link - it hands you off here with a one-time token.";
 
-const UNEXPECTED_ERROR = "Something went wrong on my end — that's been logged. Try again in a minute.";
+const UNEXPECTED_ERROR = "Something went wrong on my end - that's been logged. Try again in a minute.";
 
 export const BOT_COMMANDS = [
   { command: 'start', description: 'Link this chat with a one-time handoff' },
   { command: 'help', description: 'Show commands and the safety guarantee' },
   { command: 'add', description: 'Add a Meteora DLMM pool to shadow' },
+  { command: 'liquidity', description: 'Analyze a token for separate liquidity (read only)' },
   { command: 'launchplan', description: 'Plan permanent initial liquidity (read only)' },
+  { command: 'stage0review', description: 'Review a Devnet test setup (no signing)' },
   { command: 'pools', description: 'List your shadow pools' },
   { command: 'status', description: 'Show performance and recent activity' },
   { command: 'why', description: 'Explain the latest decision trail' },
@@ -52,21 +61,23 @@ export const BOT_COMMANDS = [
 const HELP = [
   '<b>LP Shadow commands</b>',
   '',
-  '/start &lt;token&gt; — link this chat from the Armara bot',
-  '/help — show this command list',
-  '/add &lt;address&gt; — preview and add a pool',
-  '/launchplan — model permanent initial liquidity without launching',
-  '/pools — list pools, modes, sizes, and data age',
-  '/status [pool] — performance and recent decisions',
-  '/why [pool] — the latest decision trail',
-  '/strategy — strategy version and gates',
-  '/replay [pool] — replay stored snapshots',
-  '/verdict [pool] — check the advisory gate',
-  '/pause [pool] — pause shadowing',
-  '/resume [pool] — resume shadowing',
-  '/remove [pool] — stop shadowing and keep history',
-  '/withdraw — close the position and return everything to your registered address',
-  '/cancel — cancel the current prompt',
+  '/liquidity &lt;token mint&gt; \u2014 analyze separate liquidity (read only)',
+  '/start &lt;token&gt; - link this chat from the Armara bot',
+  '/help - show this command list',
+  '/add &lt;address&gt; - preview and add a pool',
+  '/launchplan - model permanent initial liquidity without launching',
+  '/stage0review - review a server-prepared Devnet test setup (no signing)',
+  '/pools - list pools, modes, sizes, and data age',
+  '/status [pool] - performance and recent decisions',
+  '/why [pool] - the latest decision trail',
+  '/strategy - strategy version and gates',
+  '/replay [pool] - replay stored snapshots',
+  '/verdict [pool] - check the advisory gate',
+  '/pause [pool] - pause shadowing',
+  '/resume [pool] - resume shadowing',
+  '/remove [pool] - stop shadowing and keep history',
+  '/withdraw - close the position and return everything to your registered address',
+  '/cancel - cancel the current prompt',
   '',
   `Safety: a ${SAFETY_SUBJECT} never belongs in chat. Custodial signing stays inside the isolated custody service, and /withdraw is never strategy-gated.`,
 ].join('\n');
@@ -99,11 +110,43 @@ type PendingLaunchInput = {
   tenantId: string;
 };
 
+type PendingLiquidityBudget = {
+  kind: 'liquidity-budget';
+  tokenMint: string;
+};
+
+/**
+ * These states only disarm/re-render cards. The durable candidate service,
+ * not this in-memory map, binds tenant, wallet, run, and review scope.
+ */
+type PendingStage0Review = {
+  kind: 'stage0-review';
+  tenantId: string;
+  candidateId: string;
+  reviewDigest: string;
+  nonce: string;
+};
+
+type PendingStage0Confirm = {
+  kind: 'stage0-confirm';
+  tenantId: string;
+  candidateId: string;
+  reviewDigest: string;
+  nonce: string;
+};
+
 function newNonce(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-type PendingState = PendingAddSize | PendingAddConfirm | PendingRemoveConfirm | PendingLaunchInput;
+type PendingState =
+  | PendingAddSize
+  | PendingAddConfirm
+  | PendingRemoveConfirm
+  | PendingLaunchInput
+  | PendingLiquidityBudget
+  | PendingStage0Review
+  | PendingStage0Confirm;
 type Handler = (ctx: Context) => Promise<void>;
 type ReplyOptions = NonNullable<Parameters<Context['reply']>[1]>;
 
@@ -133,11 +176,11 @@ async function replyHtml(ctx: Context, html: string, options?: ReplyOptions): Pr
 function renderServiceError(error: ServiceError): string {
   switch (error.code) {
     case 'HANDOFF_INVALID':
-      return "That link didn't check out — ask the Armara bot for a fresh one.";
+      return "That link didn't check out - ask the Armara bot for a fresh one.";
     case 'HANDOFF_EXPIRED':
-      return "That link expired — they're one-time and short-lived. Ask the Armara bot for a fresh one.";
+      return "That link expired - they're one-time and short-lived. Ask the Armara bot for a fresh one.";
     case 'NO_POOLS':
-      return 'No pools yet — add one with /add.';
+      return 'No pools yet - add one with /add.';
     case 'POOL_AMBIGUOUS':
       // The service's message names the disambiguating pools; appending a
       // fixed follow-up here risks prescribing exactly the input that failed.
@@ -145,7 +188,23 @@ function renderServiceError(error: ServiceError): string {
     case 'DUPLICATE_POOL':
       return 'Already shadowing that pool.';
     case 'POOL_UNREACHABLE':
-      return "That doesn't look like a reachable Meteora DLMM pool — check the address.";
+      return "That doesn't look like a reachable Meteora DLMM pool - check the address.";
+    case 'TOKEN_NOT_FOUND':
+      return "That doesn't look like a token mint I can analyze \u2014 check the address.";
+    case 'NO_SUPPORTED_POOL':
+      return "I couldn't find an active supported SOL liquidity pool for that token yet.";
+    case 'INSUFFICIENT_LIQUIDITY_DATA':
+      return "I found a pool, but there isn't enough reliable market data to recommend a liquidity model yet.";
+    case 'DEVNET_STAGE0_REVIEW_UNAVAILABLE':
+      return 'There is no fresh server-reviewed Devnet test waiting for approval. Nothing was approved or moved.';
+    case 'DEVNET_STAGE0_REVIEW_AMBIGUOUS':
+      return 'More than one Devnet test review is waiting. This needs operator review before any approval can be shown.';
+    case 'DEVNET_STAGE0_REVIEW_STALE':
+      return 'That Devnet test review is no longer fresh. Nothing was approved or moved.';
+    case 'DEVNET_STAGE0_APPROVAL_BLOCKED':
+      return 'The one-time Devnet test approval was not recorded. Nothing was signed, broadcast, or moved.';
+    case 'DEVNET_STAGE0_APPROVAL_RECONCILING':
+      return 'A previous Devnet test approval request is being reconciled. No second approval, signature, or transaction will be created.';
     default:
       return error.message;
   }
@@ -179,6 +238,46 @@ function parsePositiveAmount(text: string): number | null {
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
 
+/**
+ * A durable Stage 0 approval may only start from a direct private chat. The
+ * tenant is also re-resolved on every callback below; this helper never treats
+ * in-memory card state as authentication.
+ */
+async function requirePrivateTenant(ctx: Context, service: LpShadowService): Promise<TenantRef | null> {
+  if (!ctx.chat || ctx.chat.type !== 'private' || !ctx.from || String(ctx.chat.id) !== String(ctx.from.id)) {
+    await replyHtml(ctx, 'For safety, Devnet Stage 0 review is available only from your direct private chat.');
+    return null;
+  }
+  return requireTenant(ctx, service);
+}
+
+/**
+ * Convert one trusted GrammY update plus its just-resolved tenant into a local
+ * Stage 0 capability. The resulting object carries no client-supplied tenant
+ * or chat identifier through the approval calls; it is reconstructed on every
+ * callback after the direct-private-chat check above.
+ */
+function stage0CapabilityForPrivateTenant(
+  ctx: Context,
+  tenant: TenantRef,
+  stage0: DevnetStage0BotPort,
+): DevnetStage0BotTenantCapability | null {
+  if (!ctx.chat || ctx.chat.type !== 'private' || !ctx.from || String(ctx.chat.id) !== String(ctx.from.id)) {
+    return null;
+  }
+  if (tenant.telegramChatId !== String(ctx.chat.id)) return null;
+  return stage0.forTrustedBotTenant(tenant);
+}
+
+function sameStage0Candidate(
+  state: PendingStage0Review | PendingStage0Confirm,
+  candidate: DevnetStage0ReviewCandidate,
+): boolean {
+  return candidate.state === 'PENDING_CONFIRMATION' &&
+    candidate.candidateId === state.candidateId &&
+    candidate.reviewDigest === state.reviewDigest;
+}
+
 function parseLaunchInput(text: string): {
   tokenAmount: number;
   solAmount: number;
@@ -207,7 +306,11 @@ function parseLaunchInput(text: string): {
   };
 }
 
-export function createLpBot(token: string, service: LpShadowService): Bot {
+export function createLpBot(
+  token: string,
+  service: LpShadowService,
+  stage0: DevnetStage0BotPort,
+): Bot {
   const bot = new Bot(token);
   const pending = new Map<string, PendingState>();
 
@@ -252,13 +355,73 @@ export function createLpBot(token: string, service: LpShadowService): Bot {
 
       const address = commandArgument(ctx);
       if (!address) {
-        await replyHtml(ctx, 'Use /add &lt;address&gt; — paste a Meteora DLMM pool address.');
+        await replyHtml(ctx, 'Use /add &lt;address&gt; - paste a Meteora DLMM pool address.');
         return;
       }
 
       const preview = await service.previewPool(address);
       pending.set(id, { kind: 'add-size', tenantId: tenant.tenantId, preview });
       await replyHtml(ctx, renderPoolPreview(preview));
+    }),
+  );
+
+  bot.command(
+    'liquidity',
+    withErrors(async (ctx) => {
+      const id = chatId(ctx);
+      pending.delete(id);
+      const tenant = await requireTenant(ctx, service);
+      if (!tenant) return;
+
+      const tokenMint = commandArgument(ctx);
+      if (!tokenMint) {
+        await replyHtml(
+          ctx,
+          'Use /liquidity &lt;token mint&gt; \u2014 paste the token address, not a pool or pair address.',
+        );
+        return;
+      }
+
+      pending.set(id, { kind: 'liquidity-budget', tokenMint });
+      await replyHtml(
+        ctx,
+        [
+          '<b>Read-only additional-liquidity analyzer</b>',
+          'I will find the primary supported SOL pool automatically. You never need to paste a pool or pair address.',
+          '',
+          'How much new liquidity should I analyze, in USD?',
+          'Nothing will be deposited, signed, moved, or changed.',
+        ].join('\n'),
+      );
+    }),
+  );
+
+  bot.command(
+    'stage0review',
+    withErrors(async (ctx) => {
+      const id = chatId(ctx);
+      pending.delete(id);
+      const tenant = await requirePrivateTenant(ctx, service);
+      if (!tenant) return;
+      const capability = stage0CapabilityForPrivateTenant(ctx, tenant, stage0);
+      if (!capability) return;
+
+      // The service resolves the candidate entirely server-side. Chat supplies
+      // no wallet, run, blockhash, price, scope, or transaction data.
+      const candidate = await capability.getReviewCandidate();
+      const nonce = newNonce();
+      pending.set(id, {
+        kind: 'stage0-review',
+        tenantId: tenant.tenantId,
+        candidateId: candidate.candidateId,
+        reviewDigest: candidate.reviewDigest,
+        nonce,
+      });
+      const keyboard = new InlineKeyboard()
+        .text('Review Stage 0 details', `stage0:review:${nonce}`)
+        .row()
+        .text('Cancel', `stage0:cancel:${nonce}`);
+      await replyHtml(ctx, renderDevnetStage0ReviewCandidate(candidate), { reply_markup: keyboard });
     }),
   );
 
@@ -352,7 +515,7 @@ export function createLpBot(token: string, service: LpShadowService): Bot {
 
       const subject = poolRef ? ` <b>${escapeHtml(poolRef)}</b>` : ' this pool';
       const keyboard = new InlineKeyboard()
-        .text('Stop shadowing — history is kept', `remove:confirm:${nonce}`)
+        .text('Stop shadowing - history is kept', `remove:confirm:${nonce}`)
         .row()
         .text('Cancel', `remove:cancel:${nonce}`);
       await replyHtml(ctx, `Stop shadowing${subject}?`, { reply_markup: keyboard });
@@ -402,10 +565,16 @@ export function createLpBot(token: string, service: LpShadowService): Bot {
     'cancel',
     withErrors(async (ctx) => {
       const id = chatId(ctx);
+      const prior = pending.get(id);
       pending.delete(id);
       const tenant = await requireTenant(ctx, service);
       if (!tenant) return;
-      await replyHtml(ctx, 'Cancelled.');
+      await replyHtml(
+        ctx,
+        prior?.kind === 'stage0-review' || prior?.kind === 'stage0-confirm'
+          ? 'Cancelled. No Stage 0 approval was recorded, signed, or sent.'
+          : 'Cancelled.',
+      );
     }),
   );
 
@@ -460,7 +629,7 @@ export function createLpBot(token: string, service: LpShadowService): Bot {
         if (amount === null) {
           await replyHtml(
             ctx,
-            'You have a pending confirmation — tap Shadow it, send a corrected USD size, or /cancel.',
+            'You have a pending confirmation - tap Shadow it, send a corrected USD size, or /cancel.',
           );
           return;
         }
@@ -478,13 +647,30 @@ export function createLpBot(token: string, service: LpShadowService): Bot {
         if (!input) {
           await replyHtml(
             ctx,
-            'Send exactly five positive values: token amount, SOL amount, total supply, token decimals, and SOL/USD — or use /cancel.',
+            'Send exactly five positive values: token amount, SOL amount, total supply, token decimals, and SOL/USD - or use /cancel.',
           );
           return;
         }
         const report = await service.planInitialLiquidity(input);
         pending.delete(id);
         await replyHtml(ctx, renderInitialLiquidityPlan(report));
+        return;
+      }
+
+      if (state.kind === 'liquidity-budget') {
+        const amount = parsePositiveAmount(ctx.message?.text ?? '');
+        if (amount === null) {
+          await replyHtml(ctx, 'Send a positive number in USD, or use /cancel.');
+          return;
+        }
+        // Keep the prompt armed until the service succeeds, so a temporary
+        // public-data failure can be retried by sending the same budget.
+        const report = await service.analyzeAdditionalLiquidity({
+          tokenMint: state.tokenMint,
+          budgetUsd: amount,
+        });
+        pending.delete(id);
+        await replyHtml(ctx, renderAdditionalLiquidityAnalysis(report));
       }
     }),
   );
@@ -501,7 +687,7 @@ export function createLpBot(token: string, service: LpShadowService): Bot {
       const id = chatId(ctx);
       const state = pending.get(id);
       if (!state || state.kind !== 'add-confirm' || state.nonce !== ctx.match?.[1]) {
-        // A stale card: neutralize the tapped card only — an unrelated
+        // A stale card: neutralize the tapped card only - an unrelated
         // in-flight flow in this chat must survive.
         await clearTappedKeyboard(ctx);
         await replyHtml(ctx, 'That confirmation is no longer active. Start again with /add.');
@@ -572,6 +758,104 @@ export function createLpBot(token: string, service: LpShadowService): Bot {
         return;
       }
       await replyHtml(ctx, 'That confirmation is no longer active.');
+    }),
+  );
+
+  bot.callbackQuery(
+    /^stage0:review:(.+)$/,
+    withErrors(async (ctx) => {
+      await ack(ctx);
+      const id = chatId(ctx);
+      const state = pending.get(id);
+      if (!state || state.kind !== 'stage0-review' || state.nonce !== ctx.match?.[1]) {
+        await clearTappedKeyboard(ctx);
+        await replyHtml(ctx, 'That Devnet test review is no longer active. No new approval was created.');
+        return;
+      }
+      const tenant = await requirePrivateTenant(ctx, service);
+      if (!tenant || tenant.tenantId !== state.tenantId) {
+        pending.delete(id);
+        await clearTappedKeyboard(ctx);
+        if (tenant) await replyHtml(ctx, 'That Devnet test review is no longer active. No new approval was created.');
+        return;
+      }
+      const capability = stage0CapabilityForPrivateTenant(ctx, tenant, stage0);
+      if (!capability) return;
+      const candidate = await capability.getReviewCandidate();
+      if (!sameStage0Candidate(state, candidate)) {
+        pending.delete(id);
+        await clearTappedKeyboard(ctx);
+        await replyHtml(ctx, 'That Devnet test review changed or expired. Nothing was approved or moved.');
+        return;
+      }
+
+      const nonce = newNonce();
+      pending.set(id, {
+        kind: 'stage0-confirm',
+        tenantId: tenant.tenantId,
+        candidateId: candidate.candidateId,
+        reviewDigest: candidate.reviewDigest,
+        nonce,
+      });
+      await clearTappedKeyboard(ctx);
+      const keyboard = new InlineKeyboard()
+        .text('Record one-time test-mint approval - no signing or sending', `stage0:confirm:${nonce}`)
+        .row()
+        .text('Cancel', `stage0:cancel:${nonce}`);
+      await replyHtml(ctx, renderDevnetStage0ApprovalConfirmation(candidate), { reply_markup: keyboard });
+    }),
+  );
+
+  bot.callbackQuery(
+    /^stage0:confirm:(.+)$/,
+    withErrors(async (ctx) => {
+      await ack(ctx);
+      const id = chatId(ctx);
+      const state = pending.get(id);
+      if (!state || state.kind !== 'stage0-confirm' || state.nonce !== ctx.match?.[1]) {
+        await clearTappedKeyboard(ctx);
+        await replyHtml(ctx, 'That Devnet test review is no longer active. No new approval was created.');
+        return;
+      }
+      const tenant = await requirePrivateTenant(ctx, service);
+      if (!tenant || tenant.tenantId !== state.tenantId) {
+        pending.delete(id);
+        await clearTappedKeyboard(ctx);
+        if (tenant) await replyHtml(ctx, 'That Devnet test review is no longer active. No new approval was created.');
+        return;
+      }
+      const capability = stage0CapabilityForPrivateTenant(ctx, tenant, stage0);
+      if (!capability) return;
+
+      // Service call first. If it fails, the card remains so the service can
+      // explain a temporary error or the user can cancel; nothing is retried
+      // automatically and this handler has no signer or worker path.
+      const receipt = await capability.recordApproval({
+        candidateId: state.candidateId,
+        expectedReviewDigest: state.reviewDigest,
+      });
+      pending.delete(id);
+      await clearTappedKeyboard(ctx);
+      await replyHtml(ctx, renderDevnetStage0ApprovalReceipt(receipt));
+    }),
+  );
+
+  bot.callbackQuery(
+    /^stage0:cancel:(.+)$/,
+    withErrors(async (ctx) => {
+      await ack(ctx);
+      const id = chatId(ctx);
+      const state = pending.get(id);
+      await clearTappedKeyboard(ctx);
+      if (
+        (state?.kind === 'stage0-review' || state?.kind === 'stage0-confirm') &&
+        state.nonce === ctx.match?.[1]
+      ) {
+        pending.delete(id);
+        await replyHtml(ctx, 'Cancelled. No Stage 0 approval was recorded, signed, or sent.');
+        return;
+      }
+      await replyHtml(ctx, 'That Devnet test review is no longer active. No new approval was created.');
     }),
   );
 

@@ -1,8 +1,8 @@
-import { createService } from '../service/index.js';
+import { createBotRuntime } from '../service/index.js';
 import { BOT_COMMANDS, createLpBot } from './bot.js';
 
 async function main(): Promise<void> {
-  const service = await createService();
+  const { service, stage0 } = await createBotRuntime();
   const token = service.getBotToken();
 
   if (token.trim().length === 0) {
@@ -12,11 +12,11 @@ async function main(): Promise<void> {
     return;
   }
 
-  const bot = createLpBot(token, service);
+  const bot = createLpBot(token, service, stage0);
   let stopping = false;
   const stop = (): void => {
     stopping = true;
-    // Rejects when polling has not started yet — that's fine, the `stopping`
+    // Rejects when polling has not started yet - that's fine, the `stopping`
     // check below prevents the start; it must not become an unhandled
     // rejection that skips service.close().
     void bot.stop().catch(() => undefined);

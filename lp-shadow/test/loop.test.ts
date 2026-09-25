@@ -2,14 +2,16 @@
  * End-to-end test of one full tick: poll -> signals -> decide -> apply
  * virtually -> persist, with the network stubbed and a real Postgres behind it.
  *
- * Needs a database, so it skips itself when DATABASE_URL is not set. Run it with
- *   DATABASE_URL=... RPC_URL=... pnpm test
- * against a scratch database — it truncates every table it touches.
+ * This mutates a database, so it runs only with the explicit legacy scratch
+ * opt-in (not merely when dotenv has loaded DATABASE_URL). Its scratch database
+ * name must contain `lp_shadow_integration_scratch`; it truncates every table
+ * it touches.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Runner } from '../src/index.js';
+import { canRunLegacyDatabaseIntegrationTests } from './helpers/databaseIntegration.js';
 
-const hasDatabase = Boolean(process.env.DATABASE_URL);
+const canMutateExplicitScratchDatabase = canRunLegacyDatabaseIntegrationTests();
 
 /** Mutable stub state, so a test can drive the pool and Jupiter apart. */
 const stub = { basePrice: 150 };
@@ -101,7 +103,7 @@ function makeReader(baseMint = 'BASE') {
   };
 }
 
-describe.skipIf(!hasDatabase)('main loop tick', () => {
+describe.skipIf(!canMutateExplicitScratchDatabase)('main loop tick', () => {
   const prisma = getPrisma(process.env.DATABASE_URL ?? '');
 
   let runner: Runner;
@@ -218,7 +220,7 @@ describe.skipIf(!hasDatabase)('main loop tick', () => {
       expect(theirs).toBe(0);
     }
 
-    // Cursors are scoped too — pool B must not inherit pool A's fee cursor.
+    // Cursors are scoped too - pool B must not inherit pool A's fee cursor.
     const cursors = await prisma.keyValue.findMany();
     expect(cursors.every((row) => row.scope !== secondPoolId)).toBe(true);
     expect(cursors.some((row) => row.scope === runner.pool.managedPoolId)).toBe(true);
@@ -346,7 +348,7 @@ describe.skipIf(!hasDatabase)('main loop tick', () => {
     await setPoolMode(prisma, runner.pool.managedPoolId, 'STOPPED');
     const rows = await trackRecord(prisma);
 
-    // Pool A has marks and is STOPPED — it must still be counted. Excluding
+    // Pool A has marks and is STOPPED - it must still be counted. Excluding
     // losers is how a track record turns into marketing.
     const poolA = rows.find((r) => r.managedPoolId === runner.pool.managedPoolId);
     expect(poolA).toBeDefined();

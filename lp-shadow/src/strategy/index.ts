@@ -77,6 +77,21 @@ export {
   type LaunchPlanInput,
 } from './launchPlanner.js';
 export {
+  RESEARCH_CAPITAL_PROFILE_SOL,
+  RESEARCH_ORDER_SOL,
+  compareLiquidityCapitalProfiles,
+  type LiquidityCapitalProfile,
+  type LiquidityCapitalProfileInput,
+} from './liquidityCapitalProfiles.js';
+export {
+  LIQUIDITY_STUDY_COHORTS,
+  LIQUIDITY_STUDY_DESIGN,
+  chronologicalSplitCounts,
+  proportionMarginOfError,
+  requiredProportionSample,
+  type LiquidityStudyCohort,
+} from './liquidityStudyDesign.js';
+export {
   estimateInitialLiquidityCost,
   type InitialLiquidityCostEstimate,
 } from './launchCosts.js';
@@ -95,3 +110,20 @@ export {
   assessLaunchExecutionCaps,
   type LaunchExecutionCapReadiness,
 } from './launchExecutionCaps.js';
+export {
+  ADD_LIQUIDITY_OBJECTIVES,
+  ADD_LIQUIDITY_STRATEGY_IDS,
+  recommendAddLiquidity,
+  type AddLiquidityMarketSummary,
+  type AddLiquidityObjective,
+  type AddLiquidityPoolScan,
+  type AddLiquidityPositionAllocation,
+  type AddLiquidityRecommendation,
+  type AddLiquidityRecommendationInput,
+  type AddLiquidityRecommendationStatus,
+  type AddLiquidityRisk,
+  type AddLiquidityRiskFlag,
+  type AddLiquidityRiskLevel,
+  type AddLiquidityStrategyId,
+  type AddLiquidityStrategyRecommendation,
+} from './addLiquidityRecommendation.js';

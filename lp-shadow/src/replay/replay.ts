@@ -20,6 +20,7 @@
  */
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parse as parseToml } from 'smol-toml';
 import { planRange } from '../binMath.js';
 import { applyOverrides, loadEnv, loadRawConfig, toParams, type RawConfig } from '../config.js';
@@ -64,7 +65,7 @@ type Args = {
   to: Date;
   paramsFile?: string;
   label?: string;
-  /** Which managed pool to replay. Required — replay is always pool-scoped. */
+  /** Which managed pool to replay. Required - replay is always pool-scoped. */
   poolId?: string;
   dryRun: boolean;
 };
@@ -172,7 +173,7 @@ export async function loadSnapshots(
       jupPrice: row.jupPrice === null ? undefined : Number(row.jupPrice.toString()),
     },
     // Costs are replayed from the inputs that were live at the time, not from
-    // today's market — otherwise a sweep would be scored against the wrong book.
+    // today's market - otherwise a sweep would be scored against the wrong book.
     costInputs: (row.costInputsJson as CostInputs | null) ?? {
       swapNotionalUsd: 0,
       swapOutValueUsd: null,
@@ -571,14 +572,14 @@ async function main(): Promise<void> {
     log.error(
       args.poolId
         ? `no managed pool with id ${args.poolId}`
-        : 'no managed pools registered — nothing to replay',
+        : 'no managed pools registered - nothing to replay',
     );
     await disconnectPrisma();
     return;
   }
   log.info(`replaying pool ${pool.label} (${pool.poolAddress}) [${pool.id}]`);
 
-  // The pool's own size, not the TOML default — sizing changes the answer.
+  // The pool's own size, not the TOML default - sizing changes the answer.
   const withNav = applyOverrides(base, {
     'pool.address': pool.poolAddress,
     'pool.label': pool.label,
@@ -592,7 +593,7 @@ async function main(): Promise<void> {
       `${args.to.toISOString()} across ${variants.length} variant(s)`,
   );
   if (stored.length === 0) {
-    log.warn('no snapshots in range — nothing to replay');
+    log.warn('no snapshots in range - nothing to replay');
     await disconnectPrisma();
     return;
   }
@@ -649,7 +650,8 @@ async function main(): Promise<void> {
   await disconnectPrisma();
 }
 
-const isEntrypoint = process.argv[1]?.includes('replay');
+const isEntrypoint = process.argv[1] !== undefined &&
+  fileURLToPath(import.meta.url).toLowerCase() === process.argv[1].toLowerCase();
 if (isEntrypoint) {
   main().catch(async (err) => {
     log.error(`replay failed: ${err instanceof Error ? err.message : String(err)}`, err);

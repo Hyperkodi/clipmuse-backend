@@ -1,5 +1,5 @@
 /**
- * `pnpm report` — build and send the daily report on demand, outside the 07:00
+ * `pnpm report`: build and send the daily report on demand, outside the 07:00
  * schedule. Useful for checking formatting without waiting a day.
  *
  *   pnpm report                    # every shadowed pool

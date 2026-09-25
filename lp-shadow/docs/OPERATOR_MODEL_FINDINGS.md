@@ -1,6 +1,6 @@
 # Can an LP optimiser manage user positions without custody?
 
-**Answer: no — not via Meteora's operator mechanism.** Tested on devnet against
+**Answer: no: not via Meteora's operator mechanism.** Tested on devnet against
 the live program on 2026-08-13.
 
 This decides the architecture of the automated optimiser, so the evidence is
@@ -15,7 +15,7 @@ like it might allow management without custody: a position stores `owner`,
 `initializePositionByOperator`.
 
 If an arbitrary key could be named operator, users would keep ownership and
-receive fees while the bot only managed the range — no custody, and a total
+receive fees while the bot only managed the range - no custody, and a total
 server compromise would cost users their strategy rather than their money.
 
 ## What the program actually does
@@ -29,7 +29,7 @@ pub fn authorize_modify_position(position, sender) -> Result<bool> {
 ```
 
 **But withdrawal destinations are not bound to the owner at the account level.**
-The `ModifyLiquidity` context — shared by add *and* remove liquidity —
+The `ModifyLiquidity` context - shared by add *and* remove liquidity -
 constrains the destination token accounts only by mint:
 
 ```rust
@@ -60,7 +60,7 @@ error, which was not the one raised).
 `initializePositionByOperator` appears in Meteora's *seed liquidity* flow for
 token launches, and `position_authorize.rs` references
 `assert_eq_launch_pool_admin`. The mechanism is for launch partners Meteora
-authorises — not a general delegation primitive third parties can use.
+authorises - not a general delegation primitive third parties can use.
 
 ## Consequences
 
@@ -68,7 +68,7 @@ authorises — not a general delegation primitive third parties can use.
   of whether an operator could be trusted; we cannot become one.
 - Automating position management therefore requires either **custody** (the bot
   holds keys to a wallet containing the user's funds) or **user-signed
-  actions** (the bot proposes, the user approves each one — which is not
+  actions** (the bot proposes, the user approves each one - which is not
   automation).
 - Ryan chose custody knowing the trade-offs, so custody is the baseline.
 
@@ -87,7 +87,7 @@ before a single real deposit.
 
 ## Reproducing
 
-`devnet-proof/operator-authority.mjs` — devnet only, throwaway keys generated
+`devnet-proof/operator-authority.mjs` - devnet only, throwaway keys generated
 into a scratch directory outside the repo. It creates two mints, creates a DLMM
 pool, and attempts `initializePositionByOperator` with a generated operator.
 

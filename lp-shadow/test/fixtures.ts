@@ -1,6 +1,6 @@
 /**
- * Fixture builders for the engine tests. Every fixture is explicit — no
- * randomness, no clock reads — so a failing test names one behaviour.
+ * Fixture builders for the engine tests. Every fixture is explicit: no
+ * randomness, no clock reads: so a failing test names one behaviour.
  */
 import { loadRawConfig, toParams } from '../src/config.js';
 import type {

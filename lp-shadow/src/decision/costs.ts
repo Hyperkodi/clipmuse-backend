@@ -27,7 +27,7 @@ function txCountFor(action: CostAction, params: Params): number {
  * router says comes out, valued at the same reference price: that single figure
  * already contains price impact and every DEX fee on the route. `slippageBps`
  * is a *tolerance*, not an expected cost, so it is deliberately not added on
- * top — doing so would double-count.
+ * top: doing so would double-count.
  *
  * When the quote call failed we fall back to `priceImpactPct`, and when that is
  * missing too we fall back to the configured slippage tolerance as a
@@ -65,7 +65,7 @@ export function estimateCost(
 
   // Position rent comes back when the position is closed, so it nets to zero
   // over a rebalance. Rent paid to create a bin array that did not exist before
-  // is sunk — it belongs to the pool forever.
+  // is sunk - it belongs to the pool forever.
   const rentDeltaUsd =
     action === 'REBALANCE'
       ? (inputs.newBinArrayRentLamports / LAMPORTS_PER_SOL) * inputs.solPriceUsd

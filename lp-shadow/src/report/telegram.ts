@@ -1,5 +1,5 @@
 /**
- * Telegram transport. Plain fetch against the Bot API — no client library.
+ * Telegram transport. Plain fetch against the Bot API: no client library.
  *
  * When TELEGRAM_BOT_TOKEN is empty, reporting is disabled and messages are
  * logged instead. The loop must never die because Telegram is down.

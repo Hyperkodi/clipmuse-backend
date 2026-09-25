@@ -1,0 +1,580 @@
+{
+  "generatedAt": "2026-08-14T17:50:28.179Z",
+  "evidence": "PUBLIC_METEORA_DLMM_API_FIRST_72H_1H_OHLCV",
+  "requested": {
+    "rawTarget": 15000,
+    "target": 2000,
+    "lookbackDays": 120
+  },
+  "assumptions": {
+    "virtualPositionUsd": 20018.4689672328,
+    "modeledPoolTvlUsd": 100000
+  },
+  "discovery": {
+    "rawPools": 15000,
+    "distinctMatureSolCandidates": 4024,
+    "qualifiedPaths": 2000,
+    "unavailablePaths": 264,
+    "oldestQualified": "2026-04-16T17:52:13.000Z",
+    "newestQualified": "2026-08-11T17:40:16.000Z",
+    "launchpads": {
+      "pump.fun": 1699,
+      "manual/unlabelled": 193,
+      "met-dbc": 34,
+      "bags.fun": 18,
+      "printr": 15,
+      "easya-kickstart": 7,
+      "raydium-launchlab": 6,
+      "letsbonk.fun": 6,
+      "jup-studio": 4,
+      "orynth": 3,
+      "hatch": 2,
+      "moonshot": 2,
+      "america.fun": 2,
+      "pump.science": 1,
+      "trends.fun": 1,
+      "eitherway": 1,
+      "forge": 1,
+      "Believe": 1,
+      "dubdub": 1,
+      "metadao": 1,
+      "blank": 1,
+      "ethics": 1
+    },
+    "outcomes": {
+      "MIDDLE": 1300,
+      "CRASH_50_PLUS": 617,
+      "GAIN_100_PLUS": 83
+    },
+    "missingReasons": {
+      "only # observed hourly candles": 261,
+      "only # replay candles after gap fill": 3
+    }
+  },
+  "split": {
+    "training": 1200,
+    "validation": 400,
+    "holdout": 400
+  },
+  "testedCandidates": 12,
+  "selectedResults": {
+    "capital": {
+      "training": {
+        "candidate": {
+          "name": "bid_ask_balanced_69bins",
+          "distributionShape": "BID_ASK",
+          "inventory": "BALANCED",
+          "totalBins": 69
+        },
+        "scenarioCount": 1200,
+        "averageNetVsHodlUsd": -3683.3206320624754,
+        "medianNetVsHodlUsd": -709.8961494123187,
+        "worstNetVsHodlUsd": -262283.34736260667,
+        "averageMaxDrawdownPct": 0.32013092047755726,
+        "averageFeesUsd": 81.74832790747132,
+        "averageTimeInRange": 0.581126093745079,
+        "averageInitialBuyerDepth1PctUsd": 224.0768244199139,
+        "averageBuyerDepth1PctUsd": 222.97849503482914,
+        "averageBuyerFillRate": 0.9235302497456144,
+        "averageBuyerSlippageBps": 8605.042860186075
+      },
+      "validation": {
+        "candidate": {
+          "name": "bid_ask_balanced_69bins",
+          "distributionShape": "BID_ASK",
+          "inventory": "BALANCED",
+          "totalBins": 69
+        },
+        "scenarioCount": 400,
+        "averageNetVsHodlUsd": -3074.614288228231,
+        "medianNetVsHodlUsd": -1274.3262639241038,
+        "worstNetVsHodlUsd": -35989.04989258143,
+        "averageMaxDrawdownPct": 0.33015351016475686,
+        "averageFeesUsd": 96.50273065636632,
+        "averageTimeInRange": 0.5517552566265678,
+        "averageInitialBuyerDepth1PctUsd": 150.3048187015459,
+        "averageBuyerDepth1PctUsd": 134.30316056762973,
+        "averageBuyerFillRate": 0.9184808920367377,
+        "averageBuyerSlippageBps": 9036.205435317219
+      },
+      "holdout": {
+        "candidate": {
+          "name": "bid_ask_balanced_69bins",
+          "distributionShape": "BID_ASK",
+          "inventory": "BALANCED",
+          "totalBins": 69
+        },
+        "scenarioCount": 400,
+        "averageNetVsHodlUsd": -3535.6331557751414,
+        "medianNetVsHodlUsd": -967.2264724751676,
+        "worstNetVsHodlUsd": -111380.64359074784,
+        "averageMaxDrawdownPct": 0.3435483779575909,
+        "averageFeesUsd": 97.47937858447798,
+        "averageTimeInRange": 0.556152522649336,
+        "averageInitialBuyerDepth1PctUsd": 165.97783271748682,
+        "averageBuyerDepth1PctUsd": 134.31130703395445,
+        "averageBuyerFillRate": 0.9229400288742933,
+        "averageBuyerSlippageBps": 242131.80191207785
+      }
+    },
+    "fees": {
+      "training": {
+        "candidate": {
+          "name": "curve_balanced_15bins",
+          "distributionShape": "CURVE",
+          "inventory": "BALANCED",
+          "totalBins": 15
+        },
+        "scenarioCount": 1200,
+        "averageNetVsHodlUsd": -4633.641561025167,
+        "medianNetVsHodlUsd": -2657.5295451682186,
+        "worstNetVsHodlUsd": -269831.8913976497,
+        "averageMaxDrawdownPct": 0.3374165637944763,
+        "averageFeesUsd": 171.67054001880754,
+        "averageTimeInRange": 0.35511999413969786,
+        "averageInitialBuyerDepth1PctUsd": 2772.794541832639,
+        "averageBuyerDepth1PctUsd": 889.1412122481511,
+        "averageBuyerFillRate": 0.8393180895500418,
+        "averageBuyerSlippageBps": 13109.038347227666
+      },
+      "validation": {
+        "candidate": {
+          "name": "curve_balanced_15bins",
+          "distributionShape": "CURVE",
+          "inventory": "BALANCED",
+          "totalBins": 15
+        },
+        "scenarioCount": 400,
+        "averageNetVsHodlUsd": -4035.518784044942,
+        "medianNetVsHodlUsd": -3286.997037534239,
+        "worstNetVsHodlUsd": -38452.80148805119,
+        "averageMaxDrawdownPct": 0.3492021325507747,
+        "averageFeesUsd": 231.23940176308884,
+        "averageTimeInRange": 0.3627238096492274,
+        "averageInitialBuyerDepth1PctUsd": 2339.3058767396624,
+        "averageBuyerDepth1PctUsd": 704.9076775844499,
+        "averageBuyerFillRate": 0.8395555375113339,
+        "averageBuyerSlippageBps": 14633.170424666794
+      },
+      "holdout": {
+        "candidate": {
+          "name": "curve_balanced_15bins",
+          "distributionShape": "CURVE",
+          "inventory": "BALANCED",
+          "totalBins": 15
+        },
+        "scenarioCount": 400,
+        "averageNetVsHodlUsd": -4389.250225759252,
+        "medianNetVsHodlUsd": -3030.3345046486284,
+        "worstNetVsHodlUsd": -113766.51381898986,
+        "averageMaxDrawdownPct": 0.35855290500544046,
+        "averageFeesUsd": 310.1475952985058,
+        "averageTimeInRange": 0.35867697711484275,
+        "averageInitialBuyerDepth1PctUsd": 2596.0907550568895,
+        "averageBuyerDepth1PctUsd": 840.9888301546264,
+        "averageBuyerFillRate": 0.863063363898961,
+        "averageBuyerSlippageBps": 448280.5527136375
+      }
+    },
+    "buyerDepth": {
+      "training": {
+        "candidate": {
+          "name": "curve_balanced_15bins",
+          "distributionShape": "CURVE",
+          "inventory": "BALANCED",
+          "totalBins": 15
+        },
+        "scenarioCount": 1200,
+        "averageNetVsHodlUsd": -4633.641561025167,
+        "medianNetVsHodlUsd": -2657.5295451682186,
+        "worstNetVsHodlUsd": -269831.8913976497,
+        "averageMaxDrawdownPct": 0.3374165637944763,
+        "averageFeesUsd": 171.67054001880754,
+        "averageTimeInRange": 0.35511999413969786,
+        "averageInitialBuyerDepth1PctUsd": 2772.794541832639,
+        "averageBuyerDepth1PctUsd": 889.1412122481511,
+        "averageBuyerFillRate": 0.8393180895500418,
+        "averageBuyerSlippageBps": 13109.038347227666
+      },
+      "validation": {
+        "candidate": {
+          "name": "curve_balanced_15bins",
+          "distributionShape": "CURVE",
+          "inventory": "BALANCED",
+          "totalBins": 15
+        },
+        "scenarioCount": 400,
+        "averageNetVsHodlUsd": -4035.518784044942,
+        "medianNetVsHodlUsd": -3286.997037534239,
+        "worstNetVsHodlUsd": -38452.80148805119,
+        "averageMaxDrawdownPct": 0.3492021325507747,
+        "averageFeesUsd": 231.23940176308884,
+        "averageTimeInRange": 0.3627238096492274,
+        "averageInitialBuyerDepth1PctUsd": 2339.3058767396624,
+        "averageBuyerDepth1PctUsd": 704.9076775844499,
+        "averageBuyerFillRate": 0.8395555375113339,
+        "averageBuyerSlippageBps": 14633.170424666794
+      },
+      "holdout": {
+        "candidate": {
+          "name": "curve_balanced_15bins",
+          "distributionShape": "CURVE",
+          "inventory": "BALANCED",
+          "totalBins": 15
+        },
+        "scenarioCount": 400,
+        "averageNetVsHodlUsd": -4389.250225759252,
+        "medianNetVsHodlUsd": -3030.3345046486284,
+        "worstNetVsHodlUsd": -113766.51381898986,
+        "averageMaxDrawdownPct": 0.35855290500544046,
+        "averageFeesUsd": 310.1475952985058,
+        "averageTimeInRange": 0.35867697711484275,
+        "averageInitialBuyerDepth1PctUsd": 2596.0907550568895,
+        "averageBuyerDepth1PctUsd": 840.9888301546264,
+        "averageBuyerFillRate": 0.863063363898961,
+        "averageBuyerSlippageBps": 448280.5527136375
+      }
+    },
+    "durability": {
+      "training": {
+        "candidate": {
+          "name": "bid_ask_balanced_69bins",
+          "distributionShape": "BID_ASK",
+          "inventory": "BALANCED",
+          "totalBins": 69
+        },
+        "scenarioCount": 1200,
+        "averageNetVsHodlUsd": -3683.3206320624754,
+        "medianNetVsHodlUsd": -709.8961494123187,
+        "worstNetVsHodlUsd": -262283.34736260667,
+        "averageMaxDrawdownPct": 0.32013092047755726,
+        "averageFeesUsd": 81.74832790747132,
+        "averageTimeInRange": 0.581126093745079,
+        "averageInitialBuyerDepth1PctUsd": 224.0768244199139,
+        "averageBuyerDepth1PctUsd": 222.97849503482914,
+        "averageBuyerFillRate": 0.9235302497456144,
+        "averageBuyerSlippageBps": 8605.042860186075
+      },
+      "validation": {
+        "candidate": {
+          "name": "bid_ask_balanced_69bins",
+          "distributionShape": "BID_ASK",
+          "inventory": "BALANCED",
+          "totalBins": 69
+        },
+        "scenarioCount": 400,
+        "averageNetVsHodlUsd": -3074.614288228231,
+        "medianNetVsHodlUsd": -1274.3262639241038,
+        "worstNetVsHodlUsd": -35989.04989258143,
+        "averageMaxDrawdownPct": 0.33015351016475686,
+        "averageFeesUsd": 96.50273065636632,
+        "averageTimeInRange": 0.5517552566265678,
+        "averageInitialBuyerDepth1PctUsd": 150.3048187015459,
+        "averageBuyerDepth1PctUsd": 134.30316056762973,
+        "averageBuyerFillRate": 0.9184808920367377,
+        "averageBuyerSlippageBps": 9036.205435317219
+      },
+      "holdout": {
+        "candidate": {
+          "name": "bid_ask_balanced_69bins",
+          "distributionShape": "BID_ASK",
+          "inventory": "BALANCED",
+          "totalBins": 69
+        },
+        "scenarioCount": 400,
+        "averageNetVsHodlUsd": -3535.6331557751414,
+        "medianNetVsHodlUsd": -967.2264724751676,
+        "worstNetVsHodlUsd": -111380.64359074784,
+        "averageMaxDrawdownPct": 0.3435483779575909,
+        "averageFeesUsd": 97.47937858447798,
+        "averageTimeInRange": 0.556152522649336,
+        "averageInitialBuyerDepth1PctUsd": 165.97783271748682,
+        "averageBuyerDepth1PctUsd": 134.31130703395445,
+        "averageBuyerFillRate": 0.9229400288742933,
+        "averageBuyerSlippageBps": 242131.80191207785
+      }
+    }
+  },
+  "composite": {
+    "training": {
+      "name": "80% spot_balanced_69bins + 20% curve_balanced_15bins",
+      "scenarioCount": 1200,
+      "averageNetVsHodlUsd": -4052.9248903853277,
+      "medianNetVsHodlUsd": -1593.0188226502864,
+      "worstNetVsHodlUsd": -265782.640681767,
+      "averageComponentWeightedMaxDrawdownPct": 0.32681752591476126,
+      "averageFeesUsd": 152.47790781871402,
+      "averageComponentWeightedTimeInRange": 0.5359248738240026,
+      "averageInitialBuyerDepth1PctUsd": 914.3998468216923,
+      "averageBuyerDepth1PctUsd": 409.3846089121803,
+      "averageProportionallyRoutedBuyerFillRate": 0.9031227809286789,
+      "averageProportionallyRoutedBuyerSlippageBps": 9516.907433215509
+    },
+    "validation": {
+      "name": "80% spot_balanced_69bins + 20% curve_balanced_15bins",
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -3450.386598963532,
+      "medianNetVsHodlUsd": -2045.2670554172623,
+      "worstNetVsHodlUsd": -37029.55910150226,
+      "averageComponentWeightedMaxDrawdownPct": 0.33719788955755897,
+      "averageFeesUsd": 194.89647267792787,
+      "averageComponentWeightedTimeInRange": 0.5139489672311001,
+      "averageInitialBuyerDepth1PctUsd": 731.2291961675875,
+      "averageBuyerDepth1PctUsd": 283.23397759652505,
+      "averageProportionallyRoutedBuyerFillRate": 0.8995477241332517,
+      "averageProportionallyRoutedBuyerSlippageBps": 10201.006143031926
+    },
+    "holdout": {
+      "name": "80% spot_balanced_69bins + 20% curve_balanced_15bins",
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -3853.6697478879096,
+      "medianNetVsHodlUsd": -1843.7292488266844,
+      "worstNetVsHodlUsd": -112446.9794583038,
+      "averageComponentWeightedMaxDrawdownPct": 0.34897962986327363,
+      "averageFeesUsd": 237.5692262825661,
+      "averageComponentWeightedTimeInRange": 0.5166574135424375,
+      "averageInitialBuyerDepth1PctUsd": 812.9597875081548,
+      "averageBuyerDepth1PctUsd": 332.6192036148763,
+      "averageProportionallyRoutedBuyerFillRate": 0.9101976301441881,
+      "averageProportionallyRoutedBuyerSlippageBps": 291690.9176048815
+    }
+  },
+  "allHoldoutScores": [
+    {
+      "candidate": {
+        "name": "spot_balanced_15bins",
+        "distributionShape": "SPOT",
+        "inventory": "BALANCED",
+        "totalBins": 15
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4373.560637729545,
+      "medianNetVsHodlUsd": -2899.597205774514,
+      "worstNetVsHodlUsd": -113657.03581355377,
+      "averageMaxDrawdownPct": 0.35864612357876363,
+      "averageFeesUsd": 259.58933902943494,
+      "averageTimeInRange": 0.35867697711484275,
+      "averageInitialBuyerDepth1PctUsd": 1591.8223270614853,
+      "averageBuyerDepth1PctUsd": 583.7084038628373,
+      "averageBuyerFillRate": 0.8709739759825665,
+      "averageBuyerSlippageBps": 437647.275798626
+    },
+    {
+      "candidate": {
+        "name": "spot_balanced_31bins",
+        "distributionShape": "SPOT",
+        "inventory": "BALANCED",
+        "totalBins": 31
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4213.707756239184,
+      "medianNetVsHodlUsd": -2502.950836433871,
+      "worstNetVsHodlUsd": -113238.2827596188,
+      "averageMaxDrawdownPct": 0.3559425793599371,
+      "averageFeesUsd": 203.3180783995754,
+      "averageTimeInRange": 0.4175230010858293,
+      "averageInitialBuyerDepth1PctUsd": 786.4378220712912,
+      "averageBuyerDepth1PctUsd": 341.83833796262263,
+      "averageBuyerFillRate": 0.8935348004163671,
+      "averageBuyerSlippageBps": 353956.8637772138
+    },
+    {
+      "candidate": {
+        "name": "spot_balanced_51bins",
+        "distributionShape": "SPOT",
+        "inventory": "BALANCED",
+        "totalBins": 51
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4001.7813985085227,
+      "medianNetVsHodlUsd": -1972.7518661048998,
+      "worstNetVsHodlUsd": -112673.50197339599,
+      "averageMaxDrawdownPct": 0.35218116637602187,
+      "averageFeesUsd": 158.10918374854157,
+      "averageTimeInRange": 0.48902056206597466,
+      "averageInitialBuyerDepth1PctUsd": 487.884121382147,
+      "averageBuyerDepth1PctUsd": 250.10526277429008,
+      "averageBuyerFillRate": 0.9124315610150675,
+      "averageBuyerSlippageBps": 296303.7075773441
+    },
+    {
+      "candidate": {
+        "name": "spot_balanced_69bins",
+        "distributionShape": "SPOT",
+        "inventory": "BALANCED",
+        "totalBins": 69
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -3796.48782061875,
+      "medianNetVsHodlUsd": -1570.6356975566878,
+      "worstNetVsHodlUsd": -112128.40421765481,
+      "averageMaxDrawdownPct": 0.3483138657576144,
+      "averageFeesUsd": 142.7114418298986,
+      "averageTimeInRange": 0.556152522649336,
+      "averageInitialBuyerDepth1PctUsd": 367.1770456209742,
+      "averageBuyerDepth1PctUsd": 205.52679697994066,
+      "averageBuyerFillRate": 0.9219811967054953,
+      "averageBuyerSlippageBps": 252543.50882769265
+    },
+    {
+      "candidate": {
+        "name": "curve_balanced_15bins",
+        "distributionShape": "CURVE",
+        "inventory": "BALANCED",
+        "totalBins": 15
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4389.250225759252,
+      "medianNetVsHodlUsd": -3030.3345046486284,
+      "worstNetVsHodlUsd": -113766.51381898986,
+      "averageMaxDrawdownPct": 0.35855290500544046,
+      "averageFeesUsd": 310.1475952985058,
+      "averageTimeInRange": 0.35867697711484275,
+      "averageInitialBuyerDepth1PctUsd": 2596.0907550568895,
+      "averageBuyerDepth1PctUsd": 840.9888301546264,
+      "averageBuyerFillRate": 0.863063363898961,
+      "averageBuyerSlippageBps": 448280.5527136375
+    },
+    {
+      "candidate": {
+        "name": "curve_balanced_31bins",
+        "distributionShape": "CURVE",
+        "inventory": "BALANCED",
+        "totalBins": 31
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4288.852673641942,
+      "medianNetVsHodlUsd": -2634.4649035791444,
+      "worstNetVsHodlUsd": -113472.69435569993,
+      "averageMaxDrawdownPct": 0.35700983799030467,
+      "averageFeesUsd": 250.1287214003578,
+      "averageTimeInRange": 0.4175230010858293,
+      "averageInitialBuyerDepth1PctUsd": 1304.6372025143585,
+      "averageBuyerDepth1PctUsd": 490.97521015354783,
+      "averageBuyerFillRate": 0.8871591339781569,
+      "averageBuyerSlippageBps": 371230.8886411859
+    },
+    {
+      "candidate": {
+        "name": "curve_balanced_51bins",
+        "distributionShape": "CURVE",
+        "inventory": "BALANCED",
+        "totalBins": 51
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4143.88578911232,
+      "medianNetVsHodlUsd": -2384.5909046667393,
+      "worstNetVsHodlUsd": -113079.28751238158,
+      "averageMaxDrawdownPct": 0.3545284521907024,
+      "averageFeesUsd": 204.79288341311766,
+      "averageTimeInRange": 0.48902056206597466,
+      "averageInitialBuyerDepth1PctUsd": 804.7966380006739,
+      "averageBuyerDepth1PctUsd": 344.0678564707495,
+      "averageBuyerFillRate": 0.9067788394401632,
+      "averageBuyerSlippageBps": 319532.99802175234
+    },
+    {
+      "candidate": {
+        "name": "curve_balanced_69bins",
+        "distributionShape": "CURVE",
+        "inventory": "BALANCED",
+        "totalBins": 69
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4003.976727503639,
+      "medianNetVsHodlUsd": -2011.1694182779966,
+      "worstNetVsHodlUsd": -112703.02503338996,
+      "averageMaxDrawdownPct": 0.3520180365701484,
+      "averageFeesUsd": 179.96892010400032,
+      "averageTimeInRange": 0.556152522649336,
+      "averageInitialBuyerDepth1PctUsd": 601.0640125181351,
+      "averageBuyerDepth1PctUsd": 281.1021049618276,
+      "averageBuyerFillRate": 0.918643257272214,
+      "averageBuyerSlippageBps": 279144.1140143128
+    },
+    {
+      "candidate": {
+        "name": "bid_ask_balanced_15bins",
+        "distributionShape": "BID_ASK",
+        "inventory": "BALANCED",
+        "totalBins": 15
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4390.034046245187,
+      "medianNetVsHodlUsd": -2819.170933935712,
+      "worstNetVsHodlUsd": -113521.10825970006,
+      "averageMaxDrawdownPct": 0.3598250164498101,
+      "averageFeesUsd": 160.01068219901347,
+      "averageTimeInRange": 0.35867697711484275,
+      "averageInitialBuyerDepth1PctUsd": 665.518419731362,
+      "averageBuyerDepth1PctUsd": 319.0379884222502,
+      "averageBuyerFillRate": 0.8721971648233652,
+      "averageBuyerSlippageBps": 434850.0283500786
+    },
+    {
+      "candidate": {
+        "name": "bid_ask_balanced_31bins",
+        "distributionShape": "BID_ASK",
+        "inventory": "BALANCED",
+        "totalBins": 31
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -4132.308904355974,
+      "medianNetVsHodlUsd": -2204.501750289978,
+      "worstNetVsHodlUsd": -112936.38922669535,
+      "averageMaxDrawdownPct": 0.35510824695582677,
+      "averageFeesUsd": 131.0271924432981,
+      "averageTimeInRange": 0.4175230010858293,
+      "averageInitialBuyerDepth1PctUsd": 332.44872224182194,
+      "averageBuyerDepth1PctUsd": 206.83436973944194,
+      "averageBuyerFillRate": 0.8953516415262956,
+      "averageBuyerSlippageBps": 347168.3694824783
+    },
+    {
+      "candidate": {
+        "name": "bid_ask_balanced_51bins",
+        "distributionShape": "BID_ASK",
+        "inventory": "BALANCED",
+        "totalBins": 51
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -3825.861206059593,
+      "medianNetVsHodlUsd": -1536.2981508695866,
+      "worstNetVsHodlUsd": -112147.513690719,
+      "averageMaxDrawdownPct": 0.3494020713668079,
+      "averageFeesUsd": 96.2585072809202,
+      "averageTimeInRange": 0.48902056206597466,
+      "averageInitialBuyerDepth1PctUsd": 214.24995470254555,
+      "averageBuyerDepth1PctUsd": 168.62795579743943,
+      "averageBuyerFillRate": 0.9132441353705252,
+      "averageBuyerSlippageBps": 287130.11006630544
+    },
+    {
+      "candidate": {
+        "name": "bid_ask_balanced_69bins",
+        "distributionShape": "BID_ASK",
+        "inventory": "BALANCED",
+        "totalBins": 69
+      },
+      "scenarioCount": 400,
+      "averageNetVsHodlUsd": -3535.6331557751414,
+      "medianNetVsHodlUsd": -967.2264724751676,
+      "worstNetVsHodlUsd": -111380.64359074784,
+      "averageMaxDrawdownPct": 0.3435483779575909,
+      "averageFeesUsd": 97.47937858447798,
+      "averageTimeInRange": 0.556152522649336,
+      "averageInitialBuyerDepth1PctUsd": 165.97783271748682,
+      "averageBuyerDepth1PctUsd": 134.31130703395445,
+      "averageBuyerFillRate": 0.9229400288742933,
+      "averageBuyerSlippageBps": 242131.80191207785
+    }
+  ],
+  "limitations": [
+    "The replay sample contains Meteora DLMM pools only; it is not a cross-protocol population estimate.",
+    "Pool origin labels describe token provenance and do not prove this DLMM was the canonical launch pool.",
+    "OHLCV price and volume are historical; historical TVL and per-bin state are unavailable.",
+    "Every strategy uses the same modeled position size and pool TVL to isolate distribution behavior.",
+    "At least six observed hourly candles and 21 replay candles are required, so no-history launches are counted as unavailable rather than replayed.",
+    "Composite drawdown and time-in-range are capital-weighted component metrics; exact combined-path drawdown would require a shared per-tick equity curve."
+  ]
+}

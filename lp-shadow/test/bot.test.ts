@@ -43,7 +43,7 @@ describe('Telegram renderers', () => {
       results: [],
     };
 
-    expect(renderReplay(report)).toBe('No stored snapshots yet — the loop needs to run first.');
+    expect(renderReplay(report)).toBe('No stored snapshots yet - the loop needs to run first.');
   });
 
   it('splits payloads over 4096 characters without losing line breaks', () => {

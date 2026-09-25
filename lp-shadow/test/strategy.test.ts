@@ -10,9 +10,10 @@ import {
   type StrategyProfileSlug,
 } from '../src/strategy/index.js';
 import type { Decision } from '../src/types.js';
+import { canRunLegacyDatabaseIntegrationTests } from './helpers/databaseIntegration.js';
 
 const baseline = toParams(loadRawConfig('config/default.toml'), BINS_PER_CLASSIC_POSITION);
-const hasDatabase = Boolean(process.env.DATABASE_URL);
+const canMutateExplicitScratchDatabase = canRunLegacyDatabaseIntegrationTests();
 const builtInSlugs = ['fee-maximizer', 'market-depth', 'treasury-defensive'];
 
 describe('founder strategy profiles', () => {
@@ -63,7 +64,7 @@ describe('founder strategy profiles', () => {
   });
 });
 
-describe.skipIf(!hasDatabase)('strategy profile ledger', () => {
+describe.skipIf(!canMutateExplicitScratchDatabase)('strategy profile ledger', () => {
   const prisma = getPrisma(process.env.DATABASE_URL ?? '');
 
   async function truncateTouchedTables() {

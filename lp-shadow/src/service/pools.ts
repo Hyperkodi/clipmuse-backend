@@ -1,7 +1,7 @@
 /**
  * Pool registration and lookup for the bot layer: preview, add, list, resolve,
  * and mode transitions. Every function that touches a pool is scoped to a
- * tenant — a tenant can never see or move another tenant's pool.
+ * tenant: a tenant can never see or move another tenant's pool.
  */
 import { PublicKey } from '@solana/web3.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
@@ -83,7 +83,7 @@ export async function previewPool(poolAddress: string): Promise<PoolPreview> {
   if (stats.binStepBps === undefined) {
     throw new ServiceError(
       'POOL_UNREACHABLE',
-      'That address does not look like a Meteora DLMM pool — no bin step reported.',
+      'That address does not look like a Meteora DLMM pool - no bin step reported.',
     );
   }
 
@@ -112,7 +112,7 @@ export async function addPool(
     input.virtualNavUsd <= 0 ||
     input.virtualNavUsd > 1e15
   ) {
-    throw new ServiceError('INVALID_INPUT', 'The size must be a positive USD amount (at most $1,000,000,000,000,000 — and be serious).');
+    throw new ServiceError('INVALID_INPUT', 'The size must be a positive USD amount (at most $1,000,000,000,000,000 - and be serious).');
   }
   const label = input.label.trim();
   if (label.length === 0) {
@@ -159,7 +159,7 @@ export async function listPoolRows(prisma: PrismaClient, tenantId: string): Prom
  *
  * `ref` matches by managedPoolId, then pool address, then case-insensitive
  * label. Omitted `ref` works only when the tenant has exactly one non-stopped
- * pool — anything else is asked to be specific rather than guessed at.
+ * pool: anything else is asked to be specific rather than guessed at.
  */
 export async function resolvePoolRow(
   prisma: PrismaClient,
@@ -173,11 +173,11 @@ export async function resolvePoolRow(
     const active = rows.filter((row) => row.mode !== 'STOPPED');
     if (active.length === 1) return active[0]!;
     if (active.length === 0) {
-      throw new ServiceError('NO_POOLS', 'No pools yet — add one with /add.');
+      throw new ServiceError('NO_POOLS', 'No pools yet - add one with /add.');
     }
     throw new ServiceError(
       'POOL_AMBIGUOUS',
-      `You have several pools — say which: ${active.map((row) => row.label).join(', ')}.`,
+      `You have several pools - say which: ${active.map((row) => row.label).join(', ')}.`,
     );
   }
 
@@ -186,7 +186,7 @@ export async function resolvePoolRow(
 
   // A pool that was removed and re-added exists as several runs sharing one
   // address and usually one label. Such a ref means the live run; with no live
-  // run it means the most recent one — the alternative is telling someone to
+  // run it means the most recent one - the alternative is telling someone to
   // identify a run by an id nothing displays, which makes the history /remove
   // promised to keep unreachable. Older runs stay addressable by id.
   //
@@ -218,7 +218,7 @@ export async function resolvePoolRow(
 
   throw new ServiceError(
     'POOL_NOT_FOUND',
-    `No pool of yours matches "${trimmed}" — /pools lists them.`,
+    `No pool of yours matches "${trimmed}" - /pools lists them.`,
   );
 }
 
@@ -237,19 +237,19 @@ export async function transitionMode(
   if (!transition.from.includes(row.mode)) {
     throw new ServiceError(
       'INVALID_INPUT',
-      `${row.label} is ${row.mode} — ${action} needs it to be ${transition.from.join(' or ')}.`,
+      `${row.label} is ${row.mode} - ${action} needs it to be ${transition.from.join(' or ')}.`,
     );
   }
   try {
     await setPoolMode(prisma, row.id, transition.to);
   } catch (err) {
-    // Stopping stamps runSeq from the clock, and reviving reclaims slot 0 —
+    // Stopping stamps runSeq from the clock, and reviving reclaims slot 0 -
     // either can collide with an existing run. Rare, but it must read as a
     // retryable condition rather than an internal error.
     if ((err as { code?: string }).code === 'P2002') {
       throw new ServiceError(
         'INVALID_INPUT',
-        `Could not ${action} ${row.label} — another run of that pool is in the way. Try again.`,
+        `Could not ${action} ${row.label} - another run of that pool is in the way. Try again.`,
       );
     }
     throw err;

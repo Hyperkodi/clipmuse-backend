@@ -6,7 +6,7 @@
  *   pnpm exec tsx scripts/seed-synthetic.ts --hours 48 --wipe
  *   pnpm smoke:service
  *
- * Exits non-zero on the first violated invariant. Local dev aid — run it at a
+ * Exits non-zero on the first violated invariant. Local dev aid: run it at a
  * scratch database, never at one holding a real shadow run.
  */
 import 'dotenv/config';

@@ -2,6 +2,7 @@ import { PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { assessLaunchMintReadiness } from '../src/strategy/launchMintReadiness.js';
 import type { TokenMintAccountDetails } from '../src/tokenSafety/index.js';
+import { legacyMintFacts, withLiveTransferFee } from './helpers/tokenSafetyFacts.js';
 
 const address = (byte: number) => new PublicKey(Uint8Array.from({ length: 32 }, () => byte)).toBase58();
 
@@ -12,15 +13,7 @@ function mint(overrides: Partial<TokenMintAccountDetails> = {}): TokenMintAccoun
     decimals: 6,
     supplyAtomic: '1000000000000000',
     supplyTokens: '1000000000',
-    safety: {
-      program: 'LEGACY_SPL',
-      mintAuthority: null,
-      freezeAuthority: null,
-      permanentDelegate: null,
-      hasTransferHook: false,
-      hasTransferFee: false,
-      nonTransferable: false,
-    },
+    safety: legacyMintFacts(),
     ...overrides,
   };
 }
@@ -58,7 +51,7 @@ describe('launch mint readiness', () => {
 
   it('blocks unsafe extensions and requires acknowledgement for retained authority', () => {
     const unsafe = assessLaunchMintReadiness(mint({
-      safety: { ...mint().safety, hasTransferFee: true },
+      safety: { ...mint().safety, ...withLiveTransferFee('feeAuthority') },
     }), requirement);
     expect(unsafe.status).toBe('BLOCKED');
     expect(unsafe.blockers).toEqual(expect.arrayContaining([expect.stringMatching(/transfer fee/i)]));

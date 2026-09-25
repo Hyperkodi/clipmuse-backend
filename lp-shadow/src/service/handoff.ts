@@ -3,7 +3,7 @@
  * this one without this module ever owning authentication.
  *
  * The parent bot issues a token (via scripts/issue-handoff.ts today, its own
- * integration later) and puts it in a deep link — t.me/<bot>?start=<token>.
+ * integration later) and puts it in a deep link: t.me/<bot>?start=<token>.
  * Redeeming it here binds the token's externalUserId to the chat that pressed
  * start, then destroys the token.
  *
@@ -11,7 +11,7 @@
  * instead, which is strictly stronger for the same job: one-time by
  * construction, revocable (delete the row), nothing to verify wrong, and it
  * fits Telegram's 64-character start-payload limit where a signed JSON payload
- * does not. 24 random bytes ≈ 192 bits — the token is the secret.
+ * does not. 24 random bytes ≈ 192 bits: the token is the secret.
  */
 import { randomBytes } from 'node:crypto';
 import type { PrismaClient } from '../generated/prisma/client.js';
@@ -71,7 +71,7 @@ export async function redeemHandoff(
 ): Promise<TenantRef> {
   const invalid = new ServiceError(
     'HANDOFF_INVALID',
-    "That link didn't check out — ask the Armara bot for a fresh one.",
+    "That link didn't check out - ask the Armara bot for a fresh one.",
   );
   if (!TOKEN_SHAPE.test(token) || telegramChatId.trim().length === 0) throw invalid;
 
@@ -84,7 +84,7 @@ export async function redeemHandoff(
     await prisma.keyValue.deleteMany({ where: { scope: 'global', key } });
     throw new ServiceError(
       'HANDOFF_EXPIRED',
-      "That link expired — they're one-time and short-lived. Ask the Armara bot for a fresh one.",
+      "That link expired - they're one-time and short-lived. Ask the Armara bot for a fresh one.",
     );
   }
 
@@ -104,13 +104,13 @@ export async function redeemHandoff(
   if (bound && bound.externalUserId !== stored.externalUserId) {
     throw new ServiceError(
       'CHAT_ALREADY_LINKED',
-      `This chat is already linked to "${bound.label}" — a link for a different account can't be redeemed here.`,
+      `This chat is already linked to "${bound.label}" - a link for a different account can't be redeemed here.`,
     );
   }
   if (existing && existing.status !== 'ACTIVE') {
     throw new ServiceError(
       'ACCOUNT_SUSPENDED',
-      'This account is suspended — redeeming a new link cannot restore it. Contact Armara.',
+      'This account is suspended - redeeming a new link cannot restore it. Contact Armara.',
     );
   }
 
@@ -133,7 +133,7 @@ export async function redeemHandoff(
     // The plan called for delete + upsert in one transaction so a failed
     // binding cannot burn the one-time token. Same guarantee, compensation
     // style: put the token back, then surface the error. If the restore
-    // itself fails the token is lost — but that needs two failures in a row.
+    // itself fails the token is lost - but that needs two failures in a row.
     await prisma.keyValue
       .create({ data: { scope: 'global', key, value: stored } })
       .catch(() => undefined);

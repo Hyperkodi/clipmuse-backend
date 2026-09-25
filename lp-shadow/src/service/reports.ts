@@ -1,7 +1,7 @@
 /**
  * Read-side service calls: /status, /why, /strategy, /verdict.
  *
- * Composition only — every number here was computed elsewhere (the loop, the
+ * Composition only: every number here was computed elsewhere (the loop, the
  * report module) and is being fetched, not re-derived.
  */
 import { paramsForPool } from '../config.js';
@@ -19,7 +19,7 @@ const MS_PER_DAY = 86_400_000;
  * evaluateGoLive aggregates the pool's entire snapshot history (its regime
  * check is defined over the whole shadow window), which is fine on the loop's
  * weekly cadence but not on a user-repeatable chat command. Five minutes of
- * staleness is nothing against a 4–6 week gate.
+ * staleness is nothing against a 4 to 6 week gate.
  */
 export type GoLiveCache = Map<string, { at: number; verdict: GoLiveVerdict }>;
 const GO_LIVE_TTL_MS = 5 * 60_000;
@@ -45,7 +45,7 @@ async function cachedGoLive(
 /**
  * The pool's effective Params: canonical strategy (from the version stamped on
  * the pool) over the shipped config for any field older versions lack, with
- * the pool's own identity and sizing on top — the same overlay the loop and
+ * the pool's own identity and sizing on top: the same overlay the loop and
  * `pnpm report` use.
  */
 export function poolParams(configParams: Params, row: PoolRow): Params {
@@ -68,7 +68,7 @@ export async function getStatus(
 ): Promise<StatusReport> {
   const params = poolParams(configParams, row);
   // On-demand status always shows the gate (the weekly cadence only governs
-  // the pushed report), but through the cache — so the gate block is composed
+  // the pushed report), but through the cache - so the gate block is composed
   // here, mirroring daily.ts's formatting, instead of paying the full-history
   // aggregation on every /status.
   const report = await buildDailyReport(prisma, params, row.id, Date.now(), {
@@ -133,7 +133,7 @@ export async function getStrategy(prisma: PrismaClient): Promise<StrategyInfo> {
   if (!latest) {
     // createService seeds a version before handing out the service object, so
     // reaching this means the database was wiped underneath a running process.
-    throw new ServiceError('INVALID_INPUT', 'No strategy is published yet — start the loop once.');
+    throw new ServiceError('INVALID_INPUT', 'No strategy is published yet - start the loop once.');
   }
   return {
     version: latest.version,

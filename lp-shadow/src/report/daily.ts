@@ -135,12 +135,12 @@ export async function buildDailyReport(
   ]);
 
   const lines: string[] = [];
-  lines.push(`<b>lp-shadow — ${escapeHtml(params.poolLabel)}</b>`);
+  lines.push(`<b>lp-shadow - ${escapeHtml(params.poolLabel)}</b>`);
   lines.push(`<i>Phase 1 shadow mode: no keys, no signing, no funds.</i>`);
   lines.push('');
 
   if (!latestSnapshot || !latestMark || !latestEvent) {
-    lines.push('No data yet — the loop has not completed a full tick.');
+    lines.push('No data yet - the loop has not completed a full tick.');
     return { text: lines.join('\n'), verdictPass: false };
   }
 

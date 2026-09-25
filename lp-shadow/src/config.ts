@@ -169,7 +169,7 @@ export function toParams(cfg: RawConfig, maxBinsPerPosition: number): Params {
 /**
  * Overlays a ManagedPool's identity and sizing onto the canonical strategy.
  *
- * The strategy is shared across every pool; the position size is not — it is the
+ * The strategy is shared across every pool; the position size is not: it is the
  * capital that project would actually deploy, and it changes the answer.
  */
 export function paramsForPool(
@@ -186,7 +186,7 @@ export function paramsForPool(
 
 /**
  * The shipped config, located relative to this file rather than the process
- * cwd — the loop, the bot, and the CLIs are separate long-running processes
+ * cwd: the loop, the bot, and the CLIs are separate long-running processes
  * and none of them should break because a service manager set WorkingDirectory
  * somewhere else. LP_SHADOW_CONFIG still overrides.
  */

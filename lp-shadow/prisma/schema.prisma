@@ -36,6 +36,10 @@ model Tenant {
   createdAt      DateTime       @default(now())
   pools          ManagedPool[]
   projectWallet  ProjectWallet?
+  stage0Approvals CappedDevnetStage0Approval[] @relation("CappedDevnetStage0ApprovalApprover")
+  stage0ReviewedCandidates CappedDevnetStage0ReviewedCandidate[] @relation("CappedDevnetStage0ReviewedCandidateApprover")
+  stage0RunReadinessRecords CappedDevnetStage0RunReadiness[] @relation("CappedDevnetStage0RunReadinessTenant")
+  stage0RunStateRecords CappedDevnetStage0RunState[] @relation("CappedDevnetStage0RunStateTenant")
 
   @@index([status])
 }
@@ -239,8 +243,271 @@ model ProjectWallet {
   feeCharges            FeeCharge[]
   withdrawalRequests    WithdrawalRequest[]
   addressChangeRequests AddressChangeRequest[]
+  stage0Approvals       CappedDevnetStage0Approval[]
+  stage0ReviewedCandidates CappedDevnetStage0ReviewedCandidate[]
+  stage0RunReadinessRecords CappedDevnetStage0RunReadiness[]
+  stage0RunStateRecords CappedDevnetStage0RunState[]
 
   @@index([status])
+}
+
+/// Server-issued, short-lived evidence that one exact Stage 0 run was assessed
+/// fresh and clean. This is a readiness receipt only: it is not an approval,
+/// a transaction, or a capability to sign or broadcast.
+model CappedDevnetStage0RunReadiness {
+  readinessId          String  @id
+  schemaVersion        Int     @default(1)
+  projectWalletId      String
+  projectWallet        ProjectWallet @relation(fields: [projectWalletId], references: [id], onDelete: Restrict)
+  tenantId             String
+  tenant               Tenant  @relation("CappedDevnetStage0RunReadinessTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  assessmentDigest     String
+  evidenceCanonicalJson String @db.Text
+  evidenceDigest       String
+  runId                String
+  projectWalletAddress String
+  assessedAt           DateTime
+  issuedAt             DateTime @default(now())
+  expiresAt            DateTime
+  /// READY | REVOKED | EXPIRED. Terminal states never return to READY.
+  state                String  @default("READY")
+  revision             BigInt  @default(0)
+  stateChangedAt       DateTime @default(now())
+  revocationCode       String?
+
+  /// A wallet/run is assessed at most once. A new assessment needs a new run.
+  @@unique([projectWalletId, runId])
+  @@index([tenantId, state, expiresAt])
+  @@index([projectWalletId, state, expiresAt])
+  @@index([evidenceDigest])
+}
+
+/// Durable immutable scope/lock row for one capped-Devnet Stage 0 run. Every
+/// revision lives in a separately append-only canonical snapshot-event ledger;
+/// readers derive current state only from its latest event. This row is
+/// evidence only: it neither approves, issues readiness, constructs a
+/// transaction, nor grants signing or broadcast authority.
+model CappedDevnetStage0RunState {
+  runStateId           String  @id
+  schemaVersion        Int     @default(1)
+  projectWalletId      String
+  projectWallet        ProjectWallet @relation(fields: [projectWalletId], references: [id], onDelete: Restrict)
+  tenantId             String
+  tenant               Tenant  @relation("CappedDevnetStage0RunStateTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  candidateId          String  @unique
+  candidate            CappedDevnetStage0ReviewedCandidate @relation("CappedDevnetStage0RunStateCandidate", fields: [candidateId], references: [candidateId], onDelete: Restrict)
+  approvalId           String  @unique
+  approval             CappedDevnetStage0Approval @relation("CappedDevnetStage0RunStateApproval", fields: [approvalId], references: [approvalId], onDelete: Restrict)
+  approvalDigest       String
+  runId                String
+  projectWalletAddress String
+  createdAt            DateTime @default(now())
+  snapshotEvents       CappedDevnetStage0RunStateSnapshotEvent[]
+  walletAssetInventoryEvidenceEvents CappedDevnetStage0RunStateWalletAssetInventoryEvidenceEvent[]
+  runArtifactEvidenceEvents CappedDevnetStage0RunStateRunArtifactEvidenceEvent[]
+
+  @@unique([projectWalletId, runId])
+  @@index([tenantId, createdAt])
+  @@index([projectWalletId, createdAt])
+}
+
+/// One append-only canonical run-state revision. It duplicates immutable scope
+/// fields so each event is independently auditable. The database permits only
+/// an exact successor revision and rejects event mutation or deletion.
+model CappedDevnetStage0RunStateSnapshotEvent {
+  snapshotEventId                    String  @id
+  runStateId                          String
+  runState                            CappedDevnetStage0RunState @relation(fields: [runStateId], references: [runStateId], onDelete: Restrict)
+  schemaVersion                       Int     @default(1)
+  projectWalletId                     String
+  tenantId                            String
+  candidateId                         String
+  approvalId                          String
+  approvalDigest                      String
+  runId                               String
+  projectWalletAddress                String
+  snapshotCanonicalJson               String  @db.Text
+  snapshotDigest                      String
+  state                               String
+  revision                            BigInt
+  stateChangedAt                      DateTime
+  assetInventoryObservationDigest     String
+  assetInventoryObservedAt            DateTime
+  approvedMessageRevalidationProofDigest String?
+  freshDynamicReviewDigest            String?
+  durableCleanStateDigest             String?
+  dirtyStateDigest                    String?
+  executionObservationDigest          String?
+  recordedAt                          DateTime @default(now())
+
+  @@unique([runStateId, revision])
+  @@index([runStateId, stateChangedAt])
+  @@index([snapshotDigest])
+}
+
+/// One append-only canonical wallet-asset-inventory observation for an exact
+/// immutable Stage 0 run-state header. It records evidence only; it does not
+/// declare CLEAN, issue readiness, or authorize signing or broadcast.
+model CappedDevnetStage0RunStateWalletAssetInventoryEvidenceEvent {
+  walletAssetInventoryEvidenceEventId String @id(map: "Stage0InvEvidence_pkey")
+  runStateId                          String
+  runState                            CappedDevnetStage0RunState @relation(fields: [runStateId], references: [runStateId], onDelete: Restrict)
+  schemaVersion                       Int    @default(1)
+  projectWalletId                     String
+  tenantId                            String
+  candidateId                         String
+  approvalId                          String
+  approvalDigest                      String
+  runId                               String
+  projectWalletAddress                String
+  inventoryKind                       String @default("CAPPED_DEVNET_STAGE0_WALLET_ASSET_INVENTORY")
+  inventoryCanonicalJson              String @db.Text
+  inventoryDigest                     String
+  observedAt                          DateTime
+  /// Canonical unsigned-64-bit decimal text, preserving the exact RPC slot.
+  observedSlot                        String
+  revision                            BigInt
+  /// Forced to a post-lock database wall-clock sample by the append trigger.
+  recordedAt                          DateTime @default(now())
+
+  @@unique([runStateId, revision], map: "Stage0InvEvidence_runState_revision_key")
+  @@index([runStateId, observedAt], map: "Stage0InvEvidence_runState_observedAt_idx")
+  @@index([inventoryDigest], map: "Stage0InvEvidence_digest_idx")
+}
+
+/// One append-only canonical Stage 0 run-artifact diagnostic for an exact
+/// immutable run-state header. It is diagnostic evidence only; a NONE row is
+/// not an absence proof, and this table never declares CLEAN or authority.
+model CappedDevnetStage0RunStateRunArtifactEvidenceEvent {
+  runArtifactEvidenceEventId          String @id(map: "Stage0ArtifactEvidence_pkey")
+  runStateId                          String
+  runState                            CappedDevnetStage0RunState @relation(fields: [runStateId], references: [runStateId], onDelete: Restrict)
+  schemaVersion                       Int    @default(1)
+  projectWalletId                     String
+  tenantId                            String
+  candidateId                         String
+  approvalId                          String
+  approvalDigest                      String
+  runId                               String
+  projectWalletAddress                String
+  artifactEvidenceKind                String @default("CAPPED_DEVNET_STAGE0_RUN_ARTIFACT_EVIDENCE")
+  artifactEvidenceCanonicalJson       String @db.Text
+  artifactEvidenceDigest              String
+  /// Digest of the canonical pre-readiness scope nested in the evidence.
+  preReadinessScopeDigest             String
+  observedAt                          DateTime
+  /// Canonical unsigned-64-bit decimal text, preserving the exact RPC slot.
+  observedSlot                        String
+  revision                            BigInt
+  /// Forced to a post-lock database wall-clock sample by the append trigger.
+  recordedAt                          DateTime @default(now())
+
+  @@unique([runStateId, revision], map: "Stage0ArtifactEvidence_runState_revision_key")
+  @@index([runStateId, observedAt], map: "Stage0ArtifactEvidence_runState_observedAt_idx")
+  @@index([artifactEvidenceDigest], map: "Stage0ArtifactEvidence_digest_idx")
+  @@index([preReadinessScopeDigest], map: "Stage0ArtifactEvidence_scope_digest_idx")
+}
+
+/// A narrowly scoped, durable human approval for the capped Devnet Stage 0
+/// disposable-test-mint setup. This is intentionally separate from the
+/// generic execution-intent pipeline: it never represents a pool, position,
+/// withdrawal, or broadcast authorization.
+///
+/// The approval is immutable in scope. Its state can move only from PENDING
+/// to CONSUMING and then to one terminal state; the paired consumption row
+/// makes a second claim structurally impossible.
+model CappedDevnetStage0Approval {
+  approvalId               String  @id
+  schemaVersion            Int     @default(1)
+  projectWalletId          String
+  projectWallet            ProjectWallet @relation(fields: [projectWalletId], references: [id], onDelete: Restrict)
+  approvedByTenantId       String
+  approvedByTenant         Tenant  @relation("CappedDevnetStage0ApprovalApprover", fields: [approvedByTenantId], references: [id], onDelete: Restrict)
+  approvalDigest           String
+  runId                    String
+  projectWalletAddress     String
+  reviewDigest             String
+  messageSha256            String
+  maxStage0DebitLamports   BigInt
+  expiresAt                DateTime
+  /// PENDING | CONSUMING | CONSUMED | FAILED. SQL checks enforce the
+  /// corresponding revision and terminal-field shapes.
+  state                    String  @default("PENDING")
+  revision                 BigInt  @default(0)
+  issuedAt                 DateTime @default(now())
+  stateChangedAt           DateTime @default(now())
+  consumptionId            String? @unique
+  failureCode              String?
+  consumption              CappedDevnetStage0ApprovalConsumption?
+  issuedByReviewedCandidate CappedDevnetStage0ReviewedCandidate? @relation("CappedDevnetStage0ReviewedCandidateIssuedApproval")
+  stage0RunState           CappedDevnetStage0RunState? @relation("CappedDevnetStage0RunStateApproval")
+
+  /// A fresh Stage 0 run is never re-approved after expiry, failure, or a
+  /// completed claim. The required recovery path is a new run and new review.
+  @@unique([projectWalletId, runId])
+  @@index([projectWalletId, state, expiresAt])
+  @@index([messageSha256])
+}
+
+/// A durable, server-owned reviewed candidate awaiting an explicit future
+/// confirmation. It persists the exact JSON-safe plan/facts/review input only
+/// so the server can re-derive the reviewed unsigned scope; callers receive
+/// a preview and never this raw input. It is not an approval and cannot sign,
+/// submit, or authorize an execution by itself.
+model CappedDevnetStage0ReviewedCandidate {
+  candidateId             String  @id
+  schemaVersion           Int     @default(1)
+  projectWalletId         String
+  projectWallet           ProjectWallet @relation(fields: [projectWalletId], references: [id], onDelete: Restrict)
+  approvedByTenantId      String
+  approvedByTenant        Tenant  @relation("CappedDevnetStage0ReviewedCandidateApprover", fields: [approvedByTenantId], references: [id], onDelete: Restrict)
+  /// Hash of the canonical JSON-safe preparation input held only by the server.
+  reviewedInputDigest     String
+  reviewedInputJson       String  @db.Text
+  runId                   String
+  projectWalletAddress    String
+  reviewDigest            String
+  messageSha256           String
+  maxStage0DebitLamports  BigInt
+  expiresAt               DateTime
+  /// PENDING_CONFIRMATION | ISSUING | ISSUED | FAILED | EXPIRED.
+  state                   String  @default("PENDING_CONFIRMATION")
+  revision                BigInt  @default(0)
+  createdAt               DateTime @default(now())
+  stateChangedAt          DateTime @default(now())
+  /// Server-generated opaque issuance-attempt ID. It is never accepted from a caller.
+  issuanceAttemptId       String? @unique
+  /// The only approval derived from this immutable candidate scope.
+  issuedApprovalId        String? @unique
+  issuedApproval          CappedDevnetStage0Approval? @relation("CappedDevnetStage0ReviewedCandidateIssuedApproval", fields: [issuedApprovalId], references: [approvalId], onDelete: Restrict)
+  stage0RunState          CappedDevnetStage0RunState? @relation("CappedDevnetStage0RunStateCandidate")
+  failureCode             String?
+
+  /// A reviewed run can have only one durable candidate; expiry/failure needs
+  /// a new reviewed run rather than silently recycling stale facts.
+  @@unique([projectWalletId, runId])
+  @@index([approvedByTenantId, state, expiresAt])
+  @@index([projectWalletId, state, expiresAt])
+  @@index([reviewDigest])
+}
+
+/// The one durable claim for a Stage 0 approval. It is inserted in the same
+/// short database transaction that changes the parent from PENDING to
+/// CONSUMING, so its primary key is the second, independent one-use guard.
+/// It contains no signature or serialized transaction because either would be
+/// a broadcastable bearer artifact.
+model CappedDevnetStage0ApprovalConsumption {
+  approvalId     String  @id
+  approval       CappedDevnetStage0Approval @relation(fields: [approvalId], references: [approvalId], onDelete: Restrict)
+  consumptionId  String  @unique
+  /// CONSUMING | CONSUMED | FAILED. A claim remains terminally spent even if
+  /// a later trusted signer is unavailable or its result is ambiguous.
+  state          String
+  claimedAt      DateTime @default(now())
+  completedAt    DateTime?
+  failureCode    String?
+
+  @@index([state, claimedAt])
 }
 
 /// An append-only observed wallet balance change. Signature plus event index

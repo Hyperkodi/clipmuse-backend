@@ -1,8 +1,8 @@
-# Armara LP Bot — custodial launch-liquidity optimizer
+# Armara LP Bot - custodial launch-liquidity optimizer
 
 **Status:** design r2, awaiting review. No implementation has started.
 **Supersedes:** the read-only shadow product framing. The shadow engine itself
-is retained — see §12.
+is retained - see §12.
 **r2:** fixes the destination-allowlist contradiction (§9 vs fee settlement),
 adds the deposit lifecycle, initial-price handling, gas reserve, launch guard,
 executor lock, fee-asset decision, and an operations section.
@@ -16,7 +16,7 @@ themselves.
 
 The bot holds the funds. The founder deposits SOL and their token into a wallet
 the bot generates, chooses a strategy profile, and the bot creates the pool,
-opens a position, and manages it — re-centring the range, compounding fees, and
+opens a position, and manages it - re-centring the range, compounding fees, and
 exiting on the founder's instruction.
 
 **Revenue:** a percentage of trading fees the position earns, taken at claim.
@@ -27,7 +27,7 @@ The previous framing targeted a retail LP deciding between providing liquidity
 and simply holding. A founder has no such choice: without liquidity their token
 cannot trade at all. Liquidity is infrastructure, not an investment decision.
 
-Two things follow. "Beat HODL" stops being the objective — it is retained as a
+Two things follow. "Beat HODL" stops being the objective - it is retained as a
 diagnostic, not a goal. And the founder's own preference decides what good
 looks like, which is why strategy is a product choice (§6) rather than one
 canonical answer.
@@ -36,7 +36,7 @@ canonical answer.
 
 - **Not a retail LP product.** One project, one token, one pool per tenant.
 - **No trading, swapping for profit, or price support.** The bot manages a
-  liquidity range. It does not attempt to move or defend the token's price —
+  liquidity range. It does not attempt to move or defend the token's price -
   and it never swaps, which is also why the performance fee is taken in-kind
   (§11).
 - **No token creation.** The suite will mint tokens eventually; until then the
@@ -45,7 +45,7 @@ canonical answer.
 - **Two-sided liquidity only.** Single-sided token-only seeding (launch with no
   SOL treasury) is the most common launch pattern and the strongest candidate
   for the first fast-follow, but it changes NAV, benchmark, and profile shapes
-  — it is out of v1 deliberately, not by oversight.
+  - it is out of v1 deliberately, not by oversight.
 - **No partial withdrawals.** `/withdraw` closes everything and returns
   everything. Partial exit is a fast-follow.
 
@@ -86,7 +86,7 @@ Envelope encryption:
 - Database compromise alone yields nothing. KMS compromise alone yields
   nothing. Both are required.
 - Because wallets are independent keypairs (no shared seed), a suspected leak
-  is contained per project and handled by sweeping that wallet to a fresh one —
+  is contained per project and handled by sweeping that wallet to a fresh one -
   re-encryption and rotation never require touching other projects.
 
 Rejected: storing keys in Supabase Vault. It puts the key material and the
@@ -101,11 +101,11 @@ Funds may only ever move to four classes of destination, enforced at the
 execution layer (§9) rather than by convention:
 
 1. **The founder's registered withdrawal address** (and its derived token
-   ATAs) — principal and the founder's share of fees.
-2. **The Armara fee treasury** (a fixed, config-level address) — the
+   ATAs) - principal and the founder's share of fees.
+2. **The Armara fee treasury** (a fixed, config-level address) - the
    performance-fee share only, and only inside a fee settlement.
-3. **The pool's own program accounts** — deposits into the position.
-4. **The project wallet itself** — claims and removals land here first.
+3. **The pool's own program accounts** - deposits into the position.
+4. **The project wallet itself** - claims and removals land here first.
 
 Anything else aborts the transaction. The earlier draft omitted (2), which
 would have made fee settlement violate the very rule that protects
@@ -125,9 +125,9 @@ every state is explicit and the founder always knows which one they are in:
 
 - **AWAITING_DEPOSIT.** Wallet created, founder shown the address and the
   expected assets (SOL + token). The bot reports what has arrived and what is
-  missing — partial deposits are normal, not errors.
+  missing - partial deposits are normal, not errors.
 - **DEPOSIT_COMPLETE.** Both assets present at or above the founder's stated
-  amounts. The founder explicitly confirms "go" — the bot never opens a
+  amounts. The founder explicitly confirms "go" - the bot never opens a
   position on deposit detection alone, because a founder mid-way through
   funding must not trigger a half-sized launch.
 - **Unexpected tokens** (anything that is not SOL or the project token) are
@@ -139,16 +139,16 @@ every state is explicit and the founder always knows which one they are in:
 
 ## 5. Pool creation and initial price
 
-For a brand-new token there is no market price — **pool creation sets it**, and
+For a brand-new token there is no market price - **pool creation sets it**, and
 a mispriced pool is drained by arbitrage within seconds. This is the single
 most dangerous moment in the product and it gets ceremony proportionate to
 that:
 
 - The founder states the intended initial price (or equivalently, the token
-  amount and SOL amount to seed — the ratio *is* the price). The bot shows the
+  amount and SOL amount to seed - the ratio *is* the price). The bot shows the
   implied price, the implied FDV, and requires a typed confirmation.
 - If a DLMM pool for this pair and bin step already exists, the bot does not
-  create one — it reports the existing pool and its current price, and the
+  create one - it reports the existing pool and its current price, and the
   founder either accepts joining at that price or aborts. Silently seeding into
   an existing pool at the wrong price is the same drain with extra steps.
 - **Bin step** is chosen by strategy profile default (founder-overridable with
@@ -208,8 +208,7 @@ Every pool here is TOKEN/SOL, so both assets move and the assumption is gone.
 - **NAV is denominated in SOL** and converted to USD for display using the
   Jupiter SOL price. USD becomes a presentation concern rather than the unit of
   account.
-- **The HODL benchmark** is the initial TOKEN+SOL basket marked to market —
-  reported as a diagnostic (what liquidity provision cost), explicitly not the
+- **The HODL benchmark** is the initial TOKEN+SOL basket marked to market: reported as a diagnostic (what liquidity provision cost), explicitly not the
   objective.
 - **A new token has no independent price.** Its only price may be the pool
   itself, which is circular. Any USD figure derived from the token is labelled
@@ -220,23 +219,23 @@ Every pool here is TOKEN/SOL, so both assets move and the assumption is gone.
 
 ## 8. Token safety screen
 
-The founder's token is theirs, but "theirs" is not "safe" — a mint can be
+The founder's token is theirs, but "theirs" is not "safe" - a mint can be
 misconfigured, or built with tooling the founder does not fully control. Once
 the bot holds it, its behaviour is Armara's problem.
 
-Before a pool is created the mint is screened — legacy SPL and Token-2022
-extensions both — and **hard-refused** with a plain explanation for:
+Before a pool is created the mint is screened - legacy SPL and Token-2022
+extensions both - and **hard-refused** with a plain explanation for:
 
-- **Permanent delegate** — the mint authority could seize tokens directly out
+- **Permanent delegate**: the mint authority could seize tokens directly out
   of the bot's wallet.
-- **Transfer hook** — arbitrary code on every transfer.
-- **Transfer fee** — silently breaks every amount the engine computes.
+- **Transfer hook**: arbitrary code on every transfer.
+- **Transfer fee**: silently breaks every amount the engine computes.
 - **Freeze authority held by anyone other than the founder's registered
-  address** — the position can be frozen mid-management by a stranger.
-- **Non-transferable** — cannot be pooled at all.
+  address** - the position can be frozen mid-management by a stranger.
+- **Non-transferable**: cannot be pooled at all.
 
 Retained mint authority, or freeze authority held by the founder themselves,
-gets a recorded warning-and-acknowledgement rather than a refusal — legitimate
+gets a recorded warning-and-acknowledgement rather than a refusal - legitimate
 projects do both, and the founder freezing their own launch harms only
 themselves.
 
@@ -247,7 +246,7 @@ reason trail. Execution turns a decision into a signed transaction through a
 fixed sequence; any failure aborts before signing:
 
 1. **Kill switch.** A database flag halts all signing immediately, without a
-   deploy. Checked first — nothing else is worth doing if it is set.
+   deploy. Checked first - nothing else is worth doing if it is set.
 2. **Executor lock.** A per-project Postgres advisory lock guarantees exactly
    one executor acts on a project at a time. Overlapping deploys and duplicate
    workers are an incident class, not a hypothetical; two processes signing for
@@ -273,7 +272,7 @@ fixed sequence; any failure aborts before signing:
 ### 9.1 Partial and unknown outcomes
 
 A rebalance is remove-then-add. If the remove confirms and the add fails, the
-funds sit unallocated in the wallet — safe, earning nothing.
+funds sit unallocated in the wallet - safe, earning nothing.
 
 The reconciler detects intent without a terminal outcome and **always re-reads
 chain state before acting**: a transaction whose status is unknown (expired
@@ -293,12 +292,12 @@ screen (§8) → pool created or joined → position opened → launch guard act
 
 **Ongoing.** `/status` (position, fees earned, NAV in SOL and USD, current
 range vs price, launch-guard state, any unallocated balances), `/why` (the
-gate-by-gate reason trail — still the differentiator), `/strategy` (view and
+gate-by-gate reason trail - still the differentiator), `/strategy` (view and
 change profile), `/pause` (stop managing, keep the position), `/withdraw`.
 
 **Withdrawal.** Always available, never gated on strategy state, never
 delayed: close the position, claim fees, settle the performance fee, sweep
-everything — principal, fee share, unexpected tokens, gas reserve — to the
+everything - principal, fee share, unexpected tokens, gas reserve - to the
 registered withdrawal address. If the bot is paused, killed, or mid-anything,
 withdrawal still works. **A custodial product that can be slow to return funds
 is a custodial product that will be accused of stealing them.**
@@ -315,7 +314,7 @@ remainder compounded or returned.
   not the bot's.
 - Recorded per claim in `FeeCharge` with the rate applied, so every charge is
   reconstructable.
-- **Only ever from earned trading fees, never principal** — including when the
+- **Only ever from earned trading fees, never principal**: including when the
   position is down.
 
 **Deliberately not net-profit-based.** The founder was always going to provide
@@ -325,16 +324,16 @@ model later is configuration, not rework.
 
 ## 12. What is retained from the shadow build
 
-- **The decision engine, cost estimator, and signals** — pure, tested, now
+- **The decision engine, cost estimator, and signals**: pure, tested, now
   driving real transactions instead of a simulated position.
-- **The replay harness** — how a profile is validated against history before
+- **The replay harness**: how a profile is validated against history before
   it is offered to founders.
-- **The shadow simulation** — dry-run mode. Every profile runs in shadow
+- **The shadow simulation**: dry-run mode. Every profile runs in shadow
   alongside live execution; profile changes get justified with evidence.
   During the launch guard it is also the record of what the engine *would*
   have done.
 - **The multi-tenant ledger, service contract, and Telegram bot layer.**
-- **The `/why` reason trail** — a founder whose treasury just moved is owed an
+- **The `/why` reason trail**: a founder whose treasury just moved is owed an
   explanation, and almost no competitor can give one.
 
 Genuinely new: `custody/`, `execution/`, `strategy/`, the deposit lifecycle,
@@ -356,7 +355,7 @@ src/
 
 Boundary rules, both build-enforced by the existing ESLint mechanism:
 
-1. `engine/` stays pure — no clock, no network, no database.
+1. `engine/` stays pure - no clock, no network, no database.
 2. Only `custody/` touches key material; only `execution/` may import
    `custody/`; the bot layer can reach neither. The repo-wide keyless lint rule
    is narrowed to exempt `custody/` alone, so key-capable imports remain a
@@ -393,7 +392,7 @@ answer before the first paying customer.
 
 **Meteora launch-partner path.** If Armara becomes a launch partner, the
 operator model may open and custody could be removed entirely. Worth pursuing
-in parallel — it is a materially better product and sales position. `custody/`
+in parallel - it is a materially better product and sales position. `custody/`
 stays behind a narrow interface so the swap remains possible.
 
 ## 15. Open questions
@@ -403,8 +402,8 @@ stays behind a narrow interface so the swap remains possible.
 3. **Performance fee percentage**, and whether it varies by profile.
 4. **Failed-launch behaviour.** Token goes to zero; position is worthless. Auto
    ic exit, or wait for the founder? Leaning: alert loudly, act only on
-   instruction — an automatic exit of a founder's token at the bottom is the
+   instruction - an automatic exit of a founder's token at the bottom is the
    kind of decision a custodian should not take unilaterally. Needs Ryan's
    call before launch.
-5. **`launchGuardHours` default and per-profile values** — 24h is a
+5. **`launchGuardHours` default and per-profile values** - 24h is a
    placeholder pending replay evidence from the first launches.

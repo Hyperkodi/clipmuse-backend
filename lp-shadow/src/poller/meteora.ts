@@ -76,7 +76,7 @@ export class PoolReader {
   }
 
   /**
-   * One poll. Throws on RPC failure — the caller skips the tick rather than
+   * One poll. Throws on RPC failure: the caller skips the tick rather than
    * inventing a snapshot (§13).
    */
   async snapshot(ts: number): Promise<OnChainSnapshot> {
@@ -127,7 +127,7 @@ export class PoolReader {
 
   /**
    * Which bin arrays around the active bin already exist. Feeds the sunk-rent
-   * component of the rebalance cost estimate — an array that has to be created
+   * component of the rebalance cost estimate: an array that has to be created
    * costs real, non-refundable lamports.
    */
   private async existingBinArrays(activeBinId: number): Promise<Set<number>> {

@@ -3,6 +3,31 @@
 Status as of 2026-08-14: **planning and guarded devnet scaffolding only**. No
 launch transaction has been signed or sent.
 
+## Funded-wallet Devnet test status
+
+The public Devnet project wallet `DqjRQTAqUWzAYNFvcRJUGH9A3tzRhzcNEwjCA13g4jXV`
+was read-only checked after its 5 SOL funding transaction. The 5 SOL is still
+there; no new pool, liquidity, or launch transaction has used it.
+
+Do **not** use the old `pnpm e2e:devnet` runner with that wallet. It is a
+legacy disposal proof whose final step intentionally sweeps the wallet. The
+replacement is a separate, capped proxy-test design documented in
+[`DEVNET_CAPPED_TEST_PLAN.md`](DEVNET_CAPPED_TEST_PLAN.md). Its current local
+policy permits exactly one new pool creation plus one new position opening,
+and rejects rebalances, exits, withdrawals, and sweeps.
+
+For later review, the conservative *candidate* sizing is 2.0 SOL of liquidity,
+at most 2.4 SOL total test spending, and at least 2.5 SOL retained as native
+reserve. Those are guardrail inputs, **not approval to spend**: an unsigned
+preflight must verify fresh rent and fee costs, durable run state, and the
+wallet balance before any signing is considered.
+
+Public Devnet cannot exactly model the proposed Standard 50-bps / 30-bps pool:
+the read-only preset discovery currently finds four presets, all 10 bps / 1,000
+bps, with zero matching the target. A configurable 50/30 pool could test the
+SOL wrapping, start price, 70-bin account, and 69-funded-bin Spot mechanics,
+but must be called a proxy test rather than a production launch rehearsal.
+
 ## Founder inputs and provisional assumptions
 
 | Item | Value |
@@ -22,18 +47,32 @@ about $1,000,098.90 at the supplied SOL/USD display price.
 ## Current strategy decision
 
 Use a dual-sided DLMM **Standard pool**, not Meteora's separately named
-one-sided Launch Pool. Use a wide 69-bin Spot position as the current planning
-default. The initial position is `PERMANENT_INITIAL`: the bot may open and
-observe it, but cannot autonomously compound, rebalance, settle fees, exit, or
-withdraw it. Explicit founder withdrawal remains available. Later liquidity
-must use separate positions and policy.
+one-sided Launch Pool. Use a wide 69-bin Spot position as the shipping
+single-position default. The research-preferred next architecture is 80% in
+that core plus 20% in a 15-bin Curve depth sleeve. Both are
+`PERMANENT_INITIAL`: the bot may open and observe them, but cannot autonomously
+compound, rebalance, settle fees, exit, or withdraw them. Explicit founder
+withdrawal remains available. Later liquidity must use separate positions and
+policy.
 
-This is a durability-first provisional choice, not a performance claim. Spot
-distributes liquidity uniformly. Curve adds more opening depth but becomes
-thin near the sampled edges; BidAsk deliberately moves inventory toward the
-edges and is better reserved for an explicit DCA/edge objective.
+This is not a return claim. In the 400-launch holdout, the 80/20 split produced
+2.2 times Spot 69's opening 1%-impact depth and 1.7 times its fees, but had 17%
+worse median performance versus HODL and lower weighted time in range. See
+[`LARGE_LIQUIDITY_RESEARCH.md`](LARGE_LIQUIDITY_RESEARCH.md) for the complete
+2,000-path result and limitations.
 
 ## Modeled trade-offs
+
+The permanent-capital comparison now covers 15, 65, and 132 SOL tiers while
+holding launch price and FDV constant. See
+[`LIQUIDITY_CAPITAL_PROFILES.md`](LIQUIDITY_CAPITAL_PROFILES.md) for symmetric
+buy/sell tests and position-side exhaustion. The deterministic report is
+available through `pnpm strategy:capital`.
+
+The larger market study is sized at 2,000 qualified launches discovered from
+approximately 15,000 raw pools. Its cohorts, measurements, bias controls, and
+chronological holdout are defined in
+[`LIQUIDITY_STUDY_DESIGN.md`](LIQUIDITY_STUDY_DESIGN.md).
 
 For Spot / 69 / 50 bps, the funded range is approximately -15.60% to +18.48%.
 Buyer capacity contributed by this position alone is approximately 7.67 SOL at

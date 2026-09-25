@@ -46,8 +46,14 @@ export async function signTransaction<T extends SignableTransaction>(
     if (signer.publicKey.toBase58() !== wallet.publicKey) {
       throw new Error('decrypted wallet does not match the registered public key');
     }
+    // partialSign, never sign: Transaction.sign() resets the signature list to
+    // only the signers it is handed, which silently discards a co-signature
+    // that was already applied. Meteora needs one for limit orders and for
+    // position creation, and the loss would only surface as a rejected
+    // submission. VersionedTransaction.sign() already fills by index and is
+    // safe either way.
     if (transaction instanceof VersionedTransaction) transaction.sign([signer]);
-    else if (transaction instanceof Transaction) transaction.sign(signer);
+    else if (transaction instanceof Transaction) transaction.partialSign(signer);
     else throw new Error('unsupported Solana transaction type');
     return transaction;
   } finally {

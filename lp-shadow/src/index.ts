@@ -115,7 +115,7 @@ export async function main(): Promise<void> {
   let runners = await buildRunners(prisma, env.RPC_URL);
   if (runners.length === 0) {
     log.warn(
-      'no pools in SHADOW mode — nothing to do. Add one via the registry ' +
+      'no pools in SHADOW mode - nothing to do. Add one via the registry ' +
         '(src/ledger/registry.ts addManagedPool) or the bot layer.',
     );
   }
@@ -130,7 +130,7 @@ export async function main(): Promise<void> {
 
   log.info(
     `shadow loop starting: ${runners.length} pool(s) interval=${configParams.snapshotIntervalSec}s ` +
-      `(READ-ONLY — no keys are loaded and none can be)`,
+      `(READ-ONLY - no keys are loaded and none can be)`,
   );
 
   let sinceReconcile = 0;
@@ -152,7 +152,7 @@ export async function main(): Promise<void> {
 
     // Priority fees, signature fees and bin-array rent are all denominated in
     // SOL. With no SOL price they evaluate to $0, which does not merely lose
-    // precision — it understates the cost of rebalancing and so biases the
+    // precision - it understates the cost of rebalancing and so biases the
     // cost-coverage gate toward acting. The whole point of this phase is to
     // measure whether activity beats holding *net of costs*, so a stale price
     // is far better evidence than a free one.
@@ -167,7 +167,7 @@ export async function main(): Promise<void> {
       );
     } else {
       log.warn(
-        'no SOL price seen yet — SOL-denominated costs read as $0 this tick, which ' +
+        'no SOL price seen yet - SOL-denominated costs read as $0 this tick, which ' +
           'understates the cost of rebalancing',
       );
     }
@@ -416,8 +416,8 @@ export async function tick(
 
   // Before anything mutates state or reaches the ledger. A poll that returns
   // nonsense instead of failing would otherwise poison the vol EWMAs for the
-  // life of the process — they are exponentially weighted, so a single
-  // non-finite sample never washes out — and write a NaN the ledger keeps
+  // life of the process - they are exponentially weighted, so a single
+  // non-finite sample never washes out - and write a NaN the ledger keeps
   // forever. Throwing here routes it through the existing poll-failure path:
   // the tick is skipped, nothing is fabricated, and a persistent liar trips
   // the consecutive-failure alert.
@@ -471,7 +471,7 @@ export async function tick(
         plan,
         volSlowAnnual: signals.volSlowAnnual,
         strategyVersion: pool.strategyVersion,
-        note: 'virtual open — no transaction was built or sent',
+        note: 'virtual open - no transaction was built or sent',
       },
     );
     log.info(
@@ -547,7 +547,7 @@ export async function tick(
     await saveVirtualEvent(prisma, managedPoolId, eventKind, position, finalNav, ts, {
       reasons: decision.reasons,
       strategyVersion: pool.strategyVersion,
-      note: 'virtual only — no transaction was built or sent',
+      note: 'virtual only - no transaction was built or sent',
     });
   }
   const inRange =
@@ -603,8 +603,8 @@ export async function tick(
  * is sitting in quote and re-centring means buying base, and vice versa. When
  * there is no position yet, quote -> base is assumed.
  *
- * `fetchQuote` only ever hits Jupiter's /quote endpoint. /swap — the endpoint
- * that builds a transaction — is never called from anywhere in this repo.
+ * `fetchQuote` only ever hits Jupiter's /quote endpoint. /swap: the endpoint
+ * that builds a transaction: is never called from anywhere in this repo.
  */
 async function buildCostInputs(
   params: Params,
@@ -667,7 +667,7 @@ async function buildCostInputs(
 }
 
 /**
- * One report per tenant per day, covering all of that tenant's pools — not one
+ * One report per tenant per day, covering all of that tenant's pools: not one
  * message per pool, which would be unreadable for a project running several.
  */
 async function maybeSendDailyReports(
@@ -703,7 +703,7 @@ async function maybeSendDailyReports(
       sections.push(report.text);
     }
 
-    await telegram.send(tenantRunners[0]!.pool.telegramChatId, sections.join('\n\n———\n\n'));
+    await telegram.send(tenantRunners[0]!.pool.telegramChatId, sections.join('\n\n---\n\n'));
     await writeCursor(prisma, tenantId, CURSOR_LAST_DAILY_REPORT, dayKey);
     log.info(`daily report sent to tenant ${tenantId} for ${dayKey}`);
   }

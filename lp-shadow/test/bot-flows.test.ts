@@ -1,9 +1,9 @@
 /**
  * The multi-step conversation flows and their inline keyboards.
  *
- * Every confirmed front-end defect lived here — a stale card winning over a
+ * Every confirmed front-end defect lived here: a stale card winning over a
  * corrected one, a stale Cancel wiping out an unrelated live flow, a failed
- * addPool stranding the user — so these are driven through real updates
+ * addPool stranding the user: so these are driven through real updates
  * (message, then callback_query) rather than by calling renderers directly.
  */
 import { describe, expect, it } from 'vitest';
@@ -85,7 +85,7 @@ async function armCard(
   };
 }
 
-describe('/add — happy path', () => {
+describe('/add - happy path', () => {
   it('previews, takes a size, and on "Shadow it" adds the previewed pool at that size', async () => {
     const { service, added } = addSpyService();
     const harness = createHarness(service);
@@ -163,7 +163,7 @@ describe('/add — happy path', () => {
   });
 });
 
-describe('/add — size entry', () => {
+describe('/add - size entry', () => {
   it('asks again for anything that is not a positive number, and stays armed', async () => {
     const { service, added } = addSpyService();
     const harness = createHarness(service);
@@ -177,7 +177,7 @@ describe('/add — size entry', () => {
     }
     expect(added).toHaveLength(0);
 
-    // The question must survive the bad answers — otherwise the user has to
+    // The question must survive the bad answers - otherwise the user has to
     // paste the address again to recover from a typo.
     await harness.send('1200');
     expect(String(harness.lastMessage()?.text)).toContain('Size: $1,200.00');
@@ -185,7 +185,7 @@ describe('/add — size entry', () => {
   });
 
   it('rejects a thousands-separated amount instead of reading it as a smaller number', async () => {
-    // parseFloat('1,000') is 1 — silently shadowing $1 instead of $1,000 would
+    // parseFloat('1,000') is 1 - silently shadowing $1 instead of $1,000 would
     // invalidate every number the agent later reports.
     const { service, added } = addSpyService();
     const harness = createHarness(service);
@@ -213,7 +213,7 @@ describe('/add — size entry', () => {
   });
 });
 
-describe('/add — corrected and stale cards', () => {
+describe('/add - corrected and stale cards', () => {
   it('replaces a pending card when a corrected size arrives, and adds the corrected size', async () => {
     const { service, added } = addSpyService();
     const harness = createHarness(service);
@@ -228,7 +228,7 @@ describe('/add — corrected and stale cards', () => {
     expect(second.confirm).not.toBe(first.confirm);
     expect(String(harness.lastMessage()?.text)).toContain('Size: $2,500.00');
     // The superseded card's buttons are stripped so it cannot be tapped by
-    // mistake — the edit must target that older card, not the new one.
+    // mistake - the edit must target that older card, not the new one.
     expect(
       harness.calls.filter(
         (call) => call.method === 'editMessageReplyMarkup' && call.payload.message_id === first.messageId,
@@ -312,7 +312,7 @@ describe('/add — corrected and stale cards', () => {
   });
 });
 
-describe('/add — failure recovery', () => {
+describe('/add - failure recovery', () => {
   it('keeps the confirmation retryable when addPool fails', async () => {
     // The service call happens before the state is cleared, so a transient
     // failure leaves the same button live instead of forcing a fresh /add.
@@ -332,7 +332,7 @@ describe('/add — failure recovery', () => {
 
     expect(added).toHaveLength(0);
     expect(lastText(harness)).toBe(
-      "That doesn't look like a reachable Meteora DLMM pool — check the address.",
+      "That doesn't look like a reachable Meteora DLMM pool - check the address.",
     );
     // The keyboard must survive: stripping it would strand the user on a dead card.
     expect(harness.calls.filter((call) => call.method === 'editMessageReplyMarkup')).toHaveLength(0);
@@ -357,7 +357,7 @@ describe('/remove', () => {
     // Nothing is removed by the prompt itself.
     expect(service.calls.map((call) => call.method)).not.toContain('removePool');
 
-    const confirm = button(harness, /Stop shadowing — history is kept/);
+    const confirm = button(harness, /Stop shadowing - history is kept/);
     expect(confirm).toMatch(/^remove:confirm:/);
 
     await harness.tap(confirm, newestMessageId(harness));
@@ -377,7 +377,7 @@ describe('/remove', () => {
     const harness = createHarness(service);
 
     await harness.send('/remove');
-    const confirm = button(harness, /Stop shadowing — history is kept/);
+    const confirm = button(harness, /Stop shadowing - history is kept/);
     const cancel = button(harness, /^Cancel$/);
     const messageId = newestMessageId(harness);
 

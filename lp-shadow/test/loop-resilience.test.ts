@@ -2,17 +2,19 @@
  * What the loop does when the network lies rather than fails.
  *
  * The existing loop tests cover a poll that *throws*. These cover a poll that
- * *succeeds with nonsense* — the harder case, because nothing raises and the
+ * *succeeds with nonsense*: the harder case, because nothing raises and the
  * bad value flows straight into the vol EWMAs, the decision engine, and the
  * ledger. This process is meant to run unattended for six weeks; a single
  * poisoned tick that persists silently is worse than a crash.
  *
- * Needs a database, so it skips itself when DATABASE_URL is not set.
+ * This mutates a database, so it runs only with the explicit legacy scratch
+ * opt-in rather than whenever dotenv has loaded DATABASE_URL.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Runner } from '../src/index.js';
+import { canRunLegacyDatabaseIntegrationTests } from './helpers/databaseIntegration.js';
 
-const hasDatabase = Boolean(process.env.DATABASE_URL);
+const canMutateExplicitScratchDatabase = canRunLegacyDatabaseIntegrationTests();
 
 const poolStats = {
   tvlUsd: 10_000_000,
@@ -170,7 +172,7 @@ describe('assertUsableSnapshot', () => {
   });
 });
 
-describe.skipIf(!hasDatabase)('loop resilience against bad poll data', () => {
+describe.skipIf(!canMutateExplicitScratchDatabase)('loop resilience against bad poll data', () => {
   const prisma = getPrisma(process.env.DATABASE_URL ?? '');
 
   let runner: Runner;

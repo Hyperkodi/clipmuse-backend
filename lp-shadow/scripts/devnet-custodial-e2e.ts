@@ -220,7 +220,13 @@ async function main() {
   log('Creating and funding two disposable legacy SPL mints...');
   const tokenX = await createTestMint(wallet, founderAddress, 'x');
   const tokenY = await createTestMint(wallet, founderAddress, 'y');
-  const safety = screenTokenMint(await readTokenMintSafetyFacts(connection, tokenX.mint), wallet.publicKey);
+  // SELF_LAUNCH is required, not cosmetic: createTestMint leaves a live mint
+  // authority, which a third-party screen now refuses. founderPublicKey is the
+  // founder; the previous argument was the project wallet.
+  const safety = screenTokenMint(
+    await readTokenMintSafetyFacts(connection, tokenX.mint),
+    { mode: 'SELF_LAUNCH', founderAddress: founderPublicKey },
+  );
   if (!safety.allowed) throw new Error(`mint screen refused test mint: ${safety.refusals.join('; ')}`);
 
   const depositPoller = new DepositPoller(

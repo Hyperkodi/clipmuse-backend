@@ -12,7 +12,9 @@ import {
   buyDepthWithinPriceImpact,
   markPosition,
   openPosition,
+  sellCapacityAtAverageImpact,
   simulateBuyerSwap,
+  simulateSellerSwap,
 } from '../virtual/position.js';
 import { estimateInitialLiquidityCost, type InitialLiquidityCostEstimate } from './launchCosts.js';
 
@@ -37,6 +39,7 @@ export type LaunchPlanInput = {
   distributionShape: DistributionShape;
   totalBins: number;
   buyerOrderSol: number;
+  sellerOrderSolValue?: number;
   maxBuyerImpactBps: number;
   gasReserveSol: number;
 };
@@ -103,6 +106,36 @@ export type InitialLiquidityLaunchPlan = {
       maxOrderUsd: number | null;
       actualImpactBps: number;
     }>;
+    exhaustion: {
+      quoteRequiredSol: number;
+      tokensReceived: number;
+      averageImpactBps: number;
+    };
+  };
+  seller: {
+    requestedSolValue: number;
+    requestedTokens: number;
+    filledTokens: number;
+    quoteReceivedSol: number;
+    averagePriceSolPerToken: number | null;
+    priceImpactBps: number;
+    fillRate: number;
+    estimatedBaseFeeSol: number;
+    estimatedBaseFeeUsd: number | null;
+    averageImpactCapacity: Array<{
+      maxAverageImpactBps: number;
+      maxOrderTokens: number;
+      maxOrderSolValue: number;
+      quoteReceivedSol: number;
+      maxOrderUsdValue: number | null;
+      actualImpactBps: number;
+    }>;
+    exhaustion: {
+      tokensRequired: number;
+      openingValueSol: number;
+      quoteAvailableSol: number;
+      averageImpactBps: number;
+    };
   };
   durability: {
     capacityImpactBps: 100;
@@ -162,6 +195,7 @@ function validateInput(input: LaunchPlanInput): void {
     throw new Error('distribution shape must be SPOT, CURVE, or BID_ASK');
   }
   nonNegative(input.buyerOrderSol, 'buyer order');
+  nonNegative(input.sellerOrderSolValue ?? 0, 'seller order');
   nonNegative(input.maxBuyerImpactBps, 'maximum buyer impact');
   nonNegative(input.gasReserveSol, 'gas reserve');
 }
@@ -252,6 +286,9 @@ export function planInitialLiquidity(input: LaunchPlanInput): InitialLiquidityLa
     },
   );
   const buyer = simulateBuyerSwap(position, snapshot, input.buyerOrderSol);
+  const sellerOrderSolValue = input.sellerOrderSolValue ?? 0;
+  const sellerOrderTokens = sellerOrderSolValue / price.representedPriceSolPerToken;
+  const seller = simulateSellerSwap(position, snapshot, sellerOrderTokens);
   const depthWithinImpactSol = buyDepthWithinPriceImpact(
     position,
     snapshot,
@@ -271,6 +308,29 @@ export function planInitialLiquidity(input: LaunchPlanInput): InitialLiquidityLa
       actualImpactBps: capacity.actualImpactBps,
     };
   });
+  const sellerAverageImpactCapacity = capacityImpactLimits.map((maxAverageImpactBps) => {
+    const capacity = sellCapacityAtAverageImpact(position, snapshot, maxAverageImpactBps);
+    return {
+      maxAverageImpactBps,
+      maxOrderTokens: capacity.maxOrderBase,
+      maxOrderSolValue: capacity.openingValueQuote,
+      quoteReceivedSol: capacity.quoteReceived,
+      maxOrderUsdValue: usd(capacity.openingValueQuote, input.solPriceUsd),
+      actualImpactBps: capacity.actualImpactBps,
+    };
+  });
+  const buyerExhaustionCapacity = buyCapacityAtAverageImpact(position, snapshot, 10_000);
+  const buyerExhaustion = simulateBuyerSwap(
+    position,
+    snapshot,
+    buyerExhaustionCapacity.maxOrderQuote,
+  );
+  const sellerExhaustionCapacity = sellCapacityAtAverageImpact(position, snapshot, 10_000);
+  const sellerExhaustion = simulateSellerSwap(
+    position,
+    snapshot,
+    sellerExhaustionCapacity.maxOrderBase,
+  );
   const binFactor = 1 + input.binStepBps / 10_000;
   const durabilityCheckpoints = DURABILITY_PRICE_CHANGES_PCT.map((requestedPriceChangePct) => {
     const targetFactor = 1 + requestedPriceChangePct / 100;
@@ -345,6 +405,32 @@ export function planInitialLiquidity(input: LaunchPlanInput): InitialLiquidityLa
       estimatedBaseFeeSol,
       estimatedBaseFeeUsd: usd(estimatedBaseFeeSol, input.solPriceUsd),
       averageImpactCapacity,
+      exhaustion: {
+        quoteRequiredSol: buyerExhaustion.filledQuoteUsd,
+        tokensReceived: buyerExhaustion.baseReceived,
+        averageImpactBps: buyerExhaustion.slippageBps,
+      },
+    },
+    seller: {
+      requestedSolValue: sellerOrderSolValue,
+      requestedTokens: sellerOrderTokens,
+      filledTokens: seller.filledBase,
+      quoteReceivedSol: seller.quoteReceived,
+      averagePriceSolPerToken: seller.averagePrice,
+      priceImpactBps: seller.slippageBps,
+      fillRate: seller.fillRate,
+      estimatedBaseFeeSol: seller.quoteReceived * input.baseFeeBps / 10_000,
+      estimatedBaseFeeUsd: usd(
+        seller.quoteReceived * input.baseFeeBps / 10_000,
+        input.solPriceUsd,
+      ),
+      averageImpactCapacity: sellerAverageImpactCapacity,
+      exhaustion: {
+        tokensRequired: sellerExhaustion.filledBase,
+        openingValueSol: sellerExhaustion.filledBase * snapshot.activePrice,
+        quoteAvailableSol: sellerExhaustion.quoteReceived,
+        averageImpactBps: sellerExhaustion.slippageBps,
+      },
     },
     durability: {
       capacityImpactBps: 100,

@@ -6,6 +6,15 @@ import {
 } from '../src/deposit/index.js';
 import { prepareInitialPrice, verifyPriceConfirmation } from '../src/pool/index.js';
 import { screenTokenMint } from '../src/tokenSafety/index.js';
+import {
+  noExtensions,
+  tlvWith,
+  token2022MintFacts,
+  withLivePermanentDelegate,
+  withLiveTransferFee,
+  withLiveTransferHook,
+  withNonTransferable,
+} from './helpers/tokenSafetyFacts.js';
 
 describe('deposit lifecycle', () => {
   const tokenMint = 'PROJECT_TOKEN';
@@ -59,32 +68,41 @@ describe('deposit lifecycle', () => {
 });
 
 describe('token safety screen', () => {
-  const safe = {
-    program: 'TOKEN_2022' as const,
-    mintAuthority: null,
-    freezeAuthority: null,
-    permanentDelegate: null,
-    hasTransferHook: false,
-    hasTransferFee: false,
-    nonTransferable: false,
-  };
+  const founder = { mode: 'SELF_LAUNCH', founderAddress: 'founder' } as const;
 
   it.each([
-    ['permanent delegate', { permanentDelegate: 'delegate' }],
-    ['transfer hook', { hasTransferHook: true }],
-    ['transfer fee', { hasTransferFee: true }],
-    ['non-transferable', { nonTransferable: true }],
+    ['permanent delegate', withLivePermanentDelegate('delegate')],
+    ['transfer hook', withLiveTransferHook('hookProgram')],
+    ['transfer fee', withLiveTransferFee('feeAuthority')],
+    ['non-transferable', withNonTransferable()],
     ['foreign freeze authority', { freezeAuthority: 'stranger' }],
   ])('hard-refuses %s', (_label, override) => {
-    const result = screenTokenMint({ ...safe, ...override }, 'founder');
+    const result = screenTokenMint(token2022MintFacts(override), founder);
     expect(result.allowed).toBe(false);
     expect(result.refusals).not.toHaveLength(0);
   });
 
+  it('allows an extension that is present but hardened', () => {
+    // The v1 screen refused on presence alone, so a token that allocated a
+    // transfer hook and then revoked its authority was rejected for a hook
+    // that can never run.
+    const result = screenTokenMint(
+      token2022MintFacts({
+        tlv: tlvWith([14]),
+        extensions: {
+          ...noExtensions(),
+          transferHook: { authority: null, programId: null, liveness: 'PERMANENTLY_INERT' },
+        },
+      }),
+      founder,
+    );
+    expect(result.allowed).toBe(true);
+  });
+
   it('warns rather than refuses founder-held authorities', () => {
     const result = screenTokenMint(
-      { ...safe, mintAuthority: 'founder', freezeAuthority: 'founder' },
-      'founder',
+      token2022MintFacts({ mintAuthority: 'founder', freezeAuthority: 'founder' }),
+      founder,
     );
     expect(result.allowed).toBe(true);
     expect(result.requiresAcknowledgement).toBe(true);

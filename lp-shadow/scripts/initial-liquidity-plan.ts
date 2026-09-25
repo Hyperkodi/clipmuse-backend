@@ -162,7 +162,7 @@ function printSingle(plan: InitialLiquidityLaunchPlan): void {
   process.stdout.write('1% average-impact capacity as price moves:\n');
   for (const point of plan.durability.checkpoints) {
     process.stdout.write(
-      `  ${point.representedPriceChangePct >= 0 ? '+' : ''}${point.representedPriceChangePct.toFixed(1)}% price: ${number(point.maxBuyerOrderSol, 4)} SOL (${money(point.maxBuyerOrderUsd)})${point.insideFundedRange ? '' : ' — out of range'}\n`,
+      `  ${point.representedPriceChangePct >= 0 ? '+' : ''}${point.representedPriceChangePct.toFixed(1)}% price: ${number(point.maxBuyerOrderSol, 4)} SOL (${money(point.maxBuyerOrderUsd)})${point.insideFundedRange ? '' : ' - out of range'}\n`,
     );
   }
 }

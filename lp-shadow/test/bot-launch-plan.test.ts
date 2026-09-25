@@ -14,7 +14,7 @@ describe('/launchplan read-only onboarding', () => {
 
     await harness.send('10000000 132 1000000000 6 75.89');
     const result = harness.texts().at(-1) ?? '';
-    expect(result).toContain('Initial liquidity plan — read only');
+    expect(result).toContain('Initial liquidity plan - read only');
     expect(result).toContain('SPOT / 69 funded bins');
     expect(result).toContain('DLMM_STANDARD_DUAL_SIDED');
     expect(result).toContain('Selected: Spot / 69');

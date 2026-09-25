@@ -19,7 +19,7 @@ function num(name: string): number {
   const value = sdkExport<{ toNumber?: () => number } | number>(name);
   if (typeof value === 'number') return value;
   if (typeof value.toNumber === 'function') return value.toNumber();
-  throw new Error(`DLMM SDK export "${name}" is not numeric — check the SDK version`);
+  throw new Error(`DLMM SDK export "${name}" is not numeric - check the SDK version`);
 }
 
 export const LAMPORTS_PER_SOL = 1_000_000_000;

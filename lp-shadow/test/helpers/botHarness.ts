@@ -10,6 +10,10 @@
  */
 import type { Bot } from 'grammy';
 import type {
+  AdditionalLiquidityAnalysisReport,
+  DevnetStage0ApprovalReceipt,
+  DevnetStage0BotPort,
+  DevnetStage0ReviewCandidate,
   LpShadowService,
   PoolPreview,
   PoolSummary,
@@ -22,6 +26,7 @@ import type {
   WithdrawalReceipt,
 } from '../../src/service/index.js';
 import { createLpBot } from '../../src/bot/bot.js';
+import { recommendAddLiquidity } from '../../src/strategy/addLiquidityRecommendation.js';
 
 export type ApiCall = { method: string; payload: Record<string, unknown> };
 
@@ -56,6 +61,115 @@ export const FAKE_TENANT: TenantRef = {
   label: 'Test Project',
 };
 
+export const FAKE_ADDITIONAL_LIQUIDITY_ANALYSIS: AdditionalLiquidityAnalysisReport = {
+  status: 'READ_ONLY',
+  tokenMint: 'ExampleTokenMint1111111111111111111111111111111',
+  budgetUsd: 1_000,
+  pool: {
+    poolAddress: 'ExamplePoolAddress1111111111111111111111111111',
+    poolName: 'Example / SOL',
+    projectTokenSide: 'X',
+    candidateCount: 1,
+    selectedBecause: 'Only one eligible active Meteora SOL DLMM pool was found for this token.',
+    automaticallySelectedFromCloseCandidates: false,
+    tvlUsd: 100_000,
+    volume24hUsd: 80_000,
+    fees24hUsd: 800,
+    binStepBps: 25,
+    baseFeeBps: 100,
+    poolAgeHours: 480,
+  },
+  analysis: recommendAddLiquidity({
+    pool: {
+      tokenMint: 'ExampleTokenMint1111111111111111111111111111111',
+      poolAddress: 'ExamplePoolAddress1111111111111111111111111111',
+      poolLabel: 'Example / SOL',
+      isSupported: true,
+      currentPrice: 0.02,
+      tvlUsd: 100_000,
+      volume24hUsd: 80_000,
+      fees24hUsd: 800,
+      depth1PctUsd: null,
+      binStepBps: 25,
+      feeBps: 100,
+      poolAgeHours: 480,
+      priceChange1hPct: 1,
+      priceChange24hPct: 4,
+      realizedVolatility24hPct: 6,
+      riskFlags: ['TOKEN_SAFETY_UNVERIFIED'],
+    },
+    budgetUsd: 1_000,
+  }),
+  tokenSafety: null,
+  breakEven: null,
+  limitations: [
+    'One-percent executable depth is not available from the public pool feed, so depth is not estimated from TVL.',
+    'This preview does not yet perform a full token-safety screen; review the token before any future deposit.',
+  ],
+};
+
+/** A sanitized, server-owned candidate; it intentionally contains no raw plan or transaction data. */
+export const FAKE_DEVNET_STAGE0_REVIEW_CANDIDATE: DevnetStage0ReviewCandidate = {
+  candidateId: 'stage0-candidate-test-1',
+  state: 'PENDING_CONFIRMATION',
+  expiresAt: '2026-08-15T12:05:00.000Z',
+  runId: 'devnet-stage0-test-20260815-a',
+  projectWalletAddress: 'Stage0ProjectWallet11111111111111111111111111',
+  disposableMintAddress: 'Stage0DisposableMint111111111111111111111111',
+  projectTokenAtaAddress: 'Stage0ProjectAta111111111111111111111111111',
+  supplyAtomic: '151515151515',
+  tokenDecimals: 6,
+  stage0DebitLamports: '3500000',
+  maximumStage0DebitLamports: '400000000',
+  minimumReserveLamports: '2500000000',
+  projectedRemainingLamports: '2996500000',
+  reviewDigest: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  messageSha256: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  executionAuthorization: 'NOT_GRANTED',
+};
+
+export const FAKE_DEVNET_STAGE0_APPROVAL_RECEIPT: DevnetStage0ApprovalReceipt = {
+  status: 'APPROVAL_RECORDED',
+  candidateId: FAKE_DEVNET_STAGE0_REVIEW_CANDIDATE.candidateId,
+  reviewDigest: FAKE_DEVNET_STAGE0_REVIEW_CANDIDATE.reviewDigest,
+  approvalState: 'PENDING',
+  signingAuthorization: 'NOT_GRANTED',
+  broadcastAuthorization: 'NOT_GRANTED',
+};
+
+export type FakeStage0BotPort = DevnetStage0BotPort & {
+  calls: { method: string; args: unknown[] }[];
+};
+
+/** A separate bot-only Stage 0 capability fake; it is not part of the generic service. */
+export function createFakeStage0BotPort(input: {
+  getReviewCandidate?: () => Promise<DevnetStage0ReviewCandidate> | DevnetStage0ReviewCandidate;
+  recordApproval?: (
+    value: { candidateId: string; expectedReviewDigest: string },
+  ) => Promise<DevnetStage0ApprovalReceipt> | DevnetStage0ApprovalReceipt;
+} = {}): FakeStage0BotPort {
+  const calls: { method: string; args: unknown[] }[] = [];
+  return Object.freeze(Object.assign({
+    forTrustedBotTenant(tenant: TenantRef) {
+      calls.push({ method: 'forTrustedBotTenant', args: [tenant] });
+      return Object.freeze({
+        getReviewCandidate: async () => {
+          calls.push({ method: 'getReviewCandidate', args: [] });
+          return input.getReviewCandidate === undefined
+            ? FAKE_DEVNET_STAGE0_REVIEW_CANDIDATE
+            : await input.getReviewCandidate();
+        },
+        recordApproval: async (value: { candidateId: string; expectedReviewDigest: string }) => {
+          calls.push({ method: 'recordApproval', args: [value] });
+          return input.recordApproval === undefined
+            ? FAKE_DEVNET_STAGE0_APPROVAL_RECEIPT
+            : await input.recordApproval(value);
+        },
+      });
+    },
+  }, { calls }));
+}
+
 /** Every service method, recording its calls; override any of them per test. */
 export function createFakeService(
   overrides: Partial<LpShadowService> = {},
@@ -70,7 +184,7 @@ export function createFakeService(
 
   const status: StatusReport = {
     pool: FAKE_POOL,
-    html: '<b>lp-shadow — SOL-USDC</b>\nNAV strategy $10,180.22',
+    html: '<b>lp-shadow - SOL-USDC</b>\nNAV strategy $10,180.22',
     verdictPass: false,
   };
   const why: WhyReport = {
@@ -158,6 +272,7 @@ export function createFakeService(
     runReplay: record('runReplay', replay),
     getStrategy: record('getStrategy', strategy),
     planInitialLiquidity: record('planInitialLiquidity', undefined as never),
+    analyzeAdditionalLiquidity: record('analyzeAdditionalLiquidity', FAKE_ADDITIONAL_LIQUIDITY_ANALYSIS),
     pausePool: record('pausePool', { ...FAKE_POOL, mode: 'PAUSED' as const }),
     resumePool: record('resumePool', FAKE_POOL),
     removePool: record('removePool', { ...FAKE_POOL, mode: 'STOPPED' as const }),
@@ -181,8 +296,11 @@ export type Harness = {
   reset(): void;
 };
 
-export function createHarness(service: LpShadowService): Harness {
-  const bot = createLpBot('12345:test-token-value', service);
+export function createHarness(
+  service: LpShadowService,
+  stage0: DevnetStage0BotPort = createFakeStage0BotPort(),
+): Harness {
+  const bot = createLpBot('12345:test-token-value', service, stage0);
   const calls: ApiCall[] = [];
 
   // Intercept every API call: nothing leaves the process, and each call is
@@ -214,7 +332,10 @@ export function createHarness(service: LpShadowService): Harness {
   } as typeof bot.botInfo;
 
   let updateId = 0;
-  const from = { id: 7, is_bot: false, first_name: 'Ryan' };
+  // In a one-to-one Telegram chat the chat ID is the user's ID. Keeping the
+  // harness realistic lets security-sensitive private-chat handlers assert
+  // that invariant without relaxing their production check.
+  const from = { id: TEST_CHAT_ID, is_bot: false, first_name: 'Ryan' };
   const chat = { id: TEST_CHAT_ID, type: 'private' as const, first_name: 'Ryan' };
 
   return {

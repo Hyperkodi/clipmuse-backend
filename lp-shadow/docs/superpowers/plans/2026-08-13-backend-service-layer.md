@@ -4,9 +4,9 @@
 
 **Goal:** Build the Telegram-agnostic service layer (`src/service/`) that the grammY bot front-end consumes, per the contract in `docs/FRONTEND_TELEGRAM_BOT.md` §3, plus the one-time handoff-token mechanism and the ESLint boundary that keeps the bot layer honest.
 
-**Architecture:** A `createService()` factory wires Prisma + config into an `LpShadowService` object of thin, ownership-checked functions over the existing registry/report/replay modules. Handoff tokens are opaque 32-char random strings stored one-time in `KeyValue` (scope `global`, key `handoff:<token>`) — server-side storage is strictly stronger than the signed-token sketch in PHASE_1_5 §2 (revocable, one-time by construction, fits Telegram's 64-char start payload). No schema migration needed.
+**Architecture:** A `createService()` factory wires Prisma + config into an `LpShadowService` object of thin, ownership-checked functions over the existing registry/report/replay modules. Handoff tokens are opaque 32-char random strings stored one-time in `KeyValue` (scope `global`, key `handoff:<token>`): server-side storage is strictly stronger than the signed-token sketch in PHASE_1_5 §2 (revocable, one-time by construction, fits Telegram's 64-char start payload). No schema migration needed.
 
-**Tech Stack:** TypeScript ESM, Prisma 7 (pg adapter), zod, vitest, node:crypto (randomBytes only — no key derivation).
+**Tech Stack:** TypeScript ESM, Prisma 7 (pg adapter), zod, vitest, node:crypto (randomBytes only: no key derivation).
 
 **Spec:** `docs/FRONTEND_TELEGRAM_BOT.md` (contract), `docs/PHASE_1_5_MULTI_TENANT.md` (product).
 
@@ -23,8 +23,8 @@
 ### Task 1: Errors + contract types
 
 **Files:**
-- Create: `src/service/errors.ts` — `ServiceErrorCode` union (exact §3 list), `class ServiceError extends Error { constructor(code, message) }`.
-- Create: `src/service/types.ts` — `TenantRef`, `PoolSummary`, `PoolPreview`, `StatusReport`, `DecisionDetail`, `WhyReport`, `StrategyInfo`, `VerdictReport`, `ReplayReport` exactly as in the spec §3.
+- Create: `src/service/errors.ts`: `ServiceErrorCode` union (exact §3 list), `class ServiceError extends Error { constructor(code, message) }`.
+- Create: `src/service/types.ts`: `TenantRef`, `PoolSummary`, `PoolPreview`, `StatusReport`, `DecisionDetail`, `WhyReport`, `StrategyInfo`, `VerdictReport`, `ReplayReport` exactly as in the spec §3.
 
 **Interfaces:** Produces every type later tasks import. No logic, no tests beyond typecheck.
 
@@ -36,7 +36,7 @@
 - Create: `src/service/handoff.ts`
 - Create: `scripts/issue-handoff.ts` (CLI: `--user <id> --label <label> [--ttl-min 15]`)
 - Test: `test/service.test.ts` (started here, extended in later tasks)
-- Modify: `package.json` — add script `"handoff:issue": "tsx scripts/issue-handoff.ts"`
+- Modify: `package.json`: add script `"handoff:issue": "tsx scripts/issue-handoff.ts"`
 
 **Interfaces:**
 - Produces: `newHandoffToken(): string` (24 random bytes, base64url, 32 chars, charset `[A-Za-z0-9_-]`); `issueHandoff(prisma, { externalUserId, label, ttlMinutes? }): Promise<{ token: string; expiresAt: Date }>`; `redeemHandoff(prisma, token, telegramChatId): Promise<TenantRef>`.
@@ -48,7 +48,7 @@
 
 **Files:**
 - Create: `src/service/pools.ts`
-- Modify: `src/poller/meteoraApi.ts` — add `name?: string` to `PoolStats` and map `body.name` (additive).
+- Modify: `src/poller/meteoraApi.ts`: add `name?: string` to `PoolStats` and map `body.name` (additive).
 - Test: extend `test/service.test.ts` (mock `../src/poller/meteoraApi.js` with `vi.mock`)
 
 **Interfaces:**
@@ -71,7 +71,7 @@
 ### Task 5: Replay service
 
 **Files:**
-- Modify: `src/replay/replay.ts` — `export` on existing `loadSnapshots` and `loadVariants` (no body changes).
+- Modify: `src/replay/replay.ts`: `export` on existing `loadSnapshots` and `loadVariants` (no body changes).
 - Create: `src/service/replay.ts`
 
 **Interfaces:**
@@ -82,16 +82,16 @@
 ### Task 6: `createService()` factory + barrel + boundary + deps
 
 **Files:**
-- Create: `src/service/api.ts` — `createService()`: `loadEnv`, `getPrisma`, `publishStrategyVersion(configParams, 'seeded from config/default.toml')` (idempotent), binds every contract method with the tenant-scoping glue; `getBotToken()` returns `env.TELEGRAM_BOT_TOKEN`; `close()` → `disconnectPrisma()`.
-- Create: `src/service/index.ts` — barrel re-exporting the contract surface only.
-- Modify: `eslint.config.js` — new block for `src/bot/**/*.ts`: `no-restricted-imports` banning `**/ledger/**`, `**/poller/**`, `**/decision/**`, `**/virtual/**`, `**/signals/**`, `**/replay/**`, `**/report/**`, `**/generated/**`, `**/config.js`, `**/binMath.js`.
-- Modify: `package.json` — scripts `"bot": "tsx src/bot/main.ts"`; dependency `grammy` (pnpm add, lockfile updated) so the FE needs no dependency changes.
-- Modify: `README.md` — short "Bot layer" section pointing at the two docs and the boundary rule.
+- Create: `src/service/api.ts`: `createService()`: `loadEnv`, `getPrisma`, `publishStrategyVersion(configParams, 'seeded from config/default.toml')` (idempotent), binds every contract method with the tenant-scoping glue; `getBotToken()` returns `env.TELEGRAM_BOT_TOKEN`; `close()` → `disconnectPrisma()`.
+- Create: `src/service/index.ts`: barrel re-exporting the contract surface only.
+- Modify: `eslint.config.js`: new block for `src/bot/**/*.ts`: `no-restricted-imports` banning `**/ledger/**`, `**/poller/**`, `**/decision/**`, `**/virtual/**`, `**/signals/**`, `**/replay/**`, `**/report/**`, `**/generated/**`, `**/config.js`, `**/binMath.js`.
+- Modify: `package.json`: scripts `"bot": "tsx src/bot/main.ts"`; dependency `grammy` (pnpm add, lockfile updated) so the FE needs no dependency changes.
+- Modify: `README.md`: short "Bot layer" section pointing at the two docs and the boundary rule.
 
 - [ ] End-to-end DB test through `createService()`: redeem → add (mocked stats) → status/why/verdict → pause → remove. `pnpm typecheck && pnpm lint && pnpm test`. Commit.
 
 ## Self-Review Notes
 
-- Spec coverage: every `LpShadowService` method in FRONTEND spec §3 lands in Tasks 2–6; §4 command backings all resolve to a method; handoff CLI (spec §8.2) is Task 2.
+- Spec coverage: every `LpShadowService` method in FRONTEND spec §3 lands in Tasks 2 to 6; §4 command backings all resolve to a method; handoff CLI (spec §8.2) is Task 2.
 - Deviation from PHASE_1_5 §2 recorded above (stored one-time token vs signed payload) with rationale.
 - `/settings` intentionally absent (PHASE_1_5 §6: parameters through `/replay` only; sizing changes = `/remove` + `/add`).

@@ -13,8 +13,8 @@ import { ServiceError, type ServiceErrorCode } from '../src/service/index.js';
 import { BOT_COMMANDS } from '../src/bot/bot.js';
 import { createFakeService, createHarness, FAKE_POOL, TEST_CHAT_ID } from './helpers/botHarness.js';
 
-/** docs §2 — the only copy an unexpected (non-ServiceError) failure may produce. */
-const GENERIC_ERROR = "Something went wrong on my end — that's been logged. Try again in a minute.";
+/** docs §2 - the only copy an unexpected (non-ServiceError) failure may produce. */
+const GENERIC_ERROR = "Something went wrong on my end - that's been logged. Try again in a minute.";
 
 /**
  * docs §5, "Welcome (after successful handoff)". The doc's `*would*` is
@@ -29,16 +29,16 @@ const WELCOME =
   'Funds can move only to your registered withdrawal address, the position, this project wallet, ' +
   'or the Armara fee treasury for earned fees. /withdraw is always available.';
 
-/** docs §5, "Not registered" — verbatim, unwrapped. */
+/** docs §5, "Not registered" - verbatim, unwrapped. */
 const NOT_REGISTERED =
   "This chat isn't linked to an account yet. Ask the Armara bot for an LP-agent " +
-  'link — it hands you off here with a one-time token.';
+  'link - it hands you off here with a one-time token.';
 
-/** docs §7 — these must not exist; their absence is the product guarantee. */
+/** docs §7 - these must not exist; their absence is the product guarantee. */
 const FORBIDDEN_COMMANDS = ['/wallet', '/harvest', '/rebalance', '/close', '/settings'];
 
 /** A service message distinctive enough that leaking it is unmistakable. */
-const SERVICE_MESSAGE = 'Two pools match that name — say alpha or beta.';
+const SERVICE_MESSAGE = 'Two pools match that name - say alpha or beta.';
 
 type Expectation =
   /** docs §5 prescribes exact copy for this code. */
@@ -55,22 +55,50 @@ type Expectation =
  * fails as a *test*, not just as a type error.
  */
 const EXPECTED_COPY: Record<ServiceErrorCode, Expectation> = {
-  HANDOFF_INVALID: { exact: "That link didn't check out — ask the Armara bot for a fresh one." },
+  HANDOFF_INVALID: { exact: "That link didn't check out - ask the Armara bot for a fresh one." },
   HANDOFF_EXPIRED: {
     exact:
-      "That link expired — they're one-time and short-lived. Ask the Armara bot for a fresh one.",
+      "That link expired - they're one-time and short-lived. Ask the Armara bot for a fresh one.",
   },
   CHAT_ALREADY_LINKED: { showsMessage: true },
   ACCOUNT_SUSPENDED: { showsMessage: true },
   NOT_REGISTERED: { showsMessage: true },
   POOL_NOT_FOUND: { showsMessage: true },
   POOL_AMBIGUOUS: { showsMessage: true },
-  NO_POOLS: { exact: 'No pools yet — add one with /add.' },
+  NO_POOLS: { exact: 'No pools yet - add one with /add.' },
   DUPLICATE_POOL: { exact: 'Already shadowing that pool.' },
   POOL_UNREACHABLE: {
-    exact: "That doesn't look like a reachable Meteora DLMM pool — check the address.",
+    exact: "That doesn't look like a reachable Meteora DLMM pool - check the address.",
   },
   INVALID_INPUT: { showsMessage: true },
+  TOKEN_NOT_FOUND: {
+    exact: "That doesn't look like a token mint I can analyze \u2014 check the address.",
+  },
+  NO_SUPPORTED_POOL: {
+    exact: "I couldn't find an active supported SOL liquidity pool for that token yet.",
+  },
+  INSUFFICIENT_LIQUIDITY_DATA: {
+    exact: "I found a pool, but there isn't enough reliable market data to recommend a liquidity model yet.",
+  },
+  DEVNET_STAGE0_REVIEW_UNAVAILABLE: {
+    exact:
+      'There is no fresh server-reviewed Devnet test waiting for approval. Nothing was approved or moved.',
+  },
+  DEVNET_STAGE0_REVIEW_AMBIGUOUS: {
+    exact:
+      'More than one Devnet test review is waiting. This needs operator review before any approval can be shown.',
+  },
+  DEVNET_STAGE0_REVIEW_STALE: {
+    exact: 'That Devnet test review is no longer fresh. Nothing was approved or moved.',
+  },
+  DEVNET_STAGE0_APPROVAL_BLOCKED: {
+    exact:
+      'The one-time Devnet test approval was not recorded. Nothing was signed, broadcast, or moved.',
+  },
+  DEVNET_STAGE0_APPROVAL_RECONCILING: {
+    exact:
+      'A previous Devnet test approval request is being reconciled. No second approval, signature, or transaction will be created.',
+  },
 };
 
 /** Shapes that mean a raw JS error escaped into the chat instead of copy. */
@@ -100,13 +128,13 @@ const stripTags = (html: string): string => html.replaceAll(/<\/?(b|i|pre|code)>
 describe('ServiceError mapping (docs §3, §5)', () => {
   it('covers every ServiceErrorCode declared in src/service/errors.ts', () => {
     // Read the union at runtime so a newly added code fails *this* test, not
-    // only the type-check — an unhandled code would otherwise reach users as
+    // only the type-check - an unhandled code would otherwise reach users as
     // whatever the default branch happens to do.
     const source = readFileSync(new URL('../src/service/errors.ts', import.meta.url), 'utf8');
     const declaration = /export type ServiceErrorCode\s*=([^;]+);/.exec(source)?.[1];
     expect(declaration, 'could not find the ServiceErrorCode union in errors.ts').toBeTruthy();
 
-    const declared = [...(declaration ?? '').matchAll(/'([A-Z_]+)'/g)].map((match) => match[1]!);
+    const declared = [...(declaration ?? '').matchAll(/'([A-Z0-9_]+)'/g)].map((match) => match[1]!);
     expect(declared.length).toBeGreaterThan(5);
     expect([...declared].sort()).toEqual(Object.keys(EXPECTED_COPY).sort());
   });
@@ -164,7 +192,7 @@ describe('ServiceError mapping (docs §3, §5)', () => {
   it('shows the service message for ACCOUNT_SUSPENDED and runs no further service work', async () => {
     // Recently added code: the tenant lookup fails, so the command must stop
     // there rather than continue with an unresolved tenant.
-    const message = 'That account is suspended — contact Armara support.';
+    const message = 'That account is suspended - contact Armara support.';
     // An overridden method bypasses the harness's `calls` recorder, so count
     // the lookups here; `service.calls` then holds only the *other* methods.
     let lookups = 0;
@@ -295,7 +323,7 @@ describe('resilience across updates', () => {
       await harness.send('/pools');
 
       expect(harness.texts()).toEqual([
-        'No pools yet — add one with /add.',
+        'No pools yet - add one with /add.',
         GENERIC_ERROR,
         expect.stringContaining(FAKE_POOL.label),
       ]);
@@ -394,7 +422,7 @@ describe('onboarding copy (docs §5)', () => {
 
 describe('out of scope commands (docs §7)', () => {
   for (const command of FORBIDDEN_COMMANDS) {
-    it(`ignores ${command} entirely — no service call, no reply`, async () => {
+    it(`ignores ${command} entirely - no service call, no reply`, async () => {
       const service = createFakeService();
       const harness = createHarness(service);
 
@@ -458,7 +486,7 @@ describe('oversized payloads (docs §2)', () => {
     // A real /status is server-rendered HTML with a <pre> block; the split has
     // to survive both the 4096 cap and Telegram's per-message HTML parsing.
     const row = 'HOLD  2026-08-13T06:00:00Z  in range, fees below floor\n';
-    const html = `<b>lp-shadow — SOL-USDC</b>\nNAV strategy $10,180.22\n<pre>${row.repeat(
+    const html = `<b>lp-shadow - SOL-USDC</b>\nNAV strategy $10,180.22\n<pre>${row.repeat(
       120,
     )}</pre>\nVerdict: KEEP SHADOWING.`;
     expect(html.length).toBeGreaterThan(4096);

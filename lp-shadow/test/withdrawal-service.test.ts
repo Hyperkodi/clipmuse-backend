@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { disconnectPrisma, getPrisma } from '../src/ledger/prisma.js';
 import { requestFullWithdrawal } from '../src/service/withdrawals.js';
+import { canRunLegacyDatabaseIntegrationTests } from './helpers/databaseIntegration.js';
 
-const hasDatabase = Boolean(process.env.DATABASE_URL);
+const canMutateExplicitScratchDatabase = canRunLegacyDatabaseIntegrationTests();
 
-describe.skipIf(!hasDatabase)('withdrawal service', () => {
+describe.skipIf(!canMutateExplicitScratchDatabase)('withdrawal service', () => {
   const prisma = getPrisma(process.env.DATABASE_URL ?? '');
   let tenantId: string;
 

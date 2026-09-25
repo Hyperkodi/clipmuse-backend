@@ -1,5 +1,13 @@
 # Custodial devnet end-to-end proof
 
+> **Legacy disposal proof - not a funded-wallet test.** Do **not** run
+> `pnpm e2e:devnet` against `DqjRQTAqUWzAYNFvcRJUGH9A3tzRhzcNEwjCA13g4jXV`,
+> the currently funded 5 SOL wallet, or any wallet whose funds must be
+> retained. Its final stage deliberately removes the test liquidity and sweeps
+> the project wallet to its stored founder destination, expecting a zero SOL
+> balance. The suitable path for the funded-wallet experiment is documented in
+> [DEVNET_CAPPED_TEST_PLAN.md](DEVNET_CAPPED_TEST_PLAN.md).
+
 This proof uses only disposable local PostgreSQL state, Solana devnet, and an
 encrypted throwaway project wallet. It must never be pointed at mainnet or a
 hosted production database.
@@ -18,7 +26,7 @@ hosted production database.
   allowlists, caps, simulation, custody signing, confirmation, and chain-state
   reconciliation.
 
-## Run
+## Legacy run
 
 Set a disposable local database and the public devnet RPC in the current shell:
 
@@ -29,9 +37,10 @@ pnpm prisma:migrate
 pnpm e2e:devnet
 ```
 
-If the RPC faucet is rate-limited, fund the printed project address with at
-least 1 devnet SOL through an alternate faucet and run the same command again.
-Never send mainnet SOL or any real token.
+If the RPC faucet is rate-limited, fund a **fresh disposable** project address
+with at least 1 devnet SOL through an alternate faucet and run the same command
+again. Its terminal sweep intentionally empties that wallet. Never send mainnet
+SOL or any real token.
 
 ## Required proof sequence
 

@@ -28,7 +28,7 @@ if (process.argv.includes('--json')) {
     )}\n`,
   );
 } else {
-  process.stdout.write('Strategy lab — deterministic synthetic stress suite\n');
+  process.stdout.write('Strategy lab - deterministic synthetic stress suite\n');
   process.stdout.write('These results are engineering checks, not historical evidence or launch approval.\n\n');
   printResults(results);
   process.stdout.write('\nBuyer experience (10% of initial strategy NAV, strategy-owned bins only):\n');

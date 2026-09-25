@@ -2,14 +2,13 @@
  * The gate between the network and everything that trusts its numbers.
  *
  * A poll that *throws* is already handled: the tick is skipped and no snapshot
- * is fabricated. A poll that *succeeds with nonsense* is the dangerous case —
- * an RPC returning NaN, Infinity, zero or a negative price raises nothing, and
+ * is fabricated. A poll that *succeeds with nonsense* is the dangerous case: * an RPC returning NaN, Infinity, zero or a negative price raises nothing, and
  * the value flows into the vol EWMAs (which are exponentially weighted, so one
  * non-finite sample poisons them permanently), into the decision engine, and
  * into a ledger whose numeric columns accept NaN without complaint.
  *
  * So bad data is rejected here, at the boundary, and reported as a poll
- * failure — which the loop already knows how to survive and alert on.
+ * failure: which the loop already knows how to survive and alert on.
  */
 import type { PoolSnapshot } from '../types.js';
 
@@ -42,7 +41,7 @@ function requireNonNegative(value: number, field: string): void {
 
 /**
  * Throws `BadSnapshotError` unless every number the strategy depends on is
- * usable. Optional fields are checked only when present — the pool stats API
+ * usable. Optional fields are checked only when present: the pool stats API
  * being unavailable is a normal condition, a stats API reporting NaN is not.
  */
 export function assertUsableSnapshot(snapshot: PoolSnapshot): void {

@@ -1,45 +1,31 @@
-export type TokenMintSafetyFacts = {
-  program: 'LEGACY_SPL' | 'TOKEN_2022';
-  mintAuthority: string | null;
-  freezeAuthority: string | null;
-  permanentDelegate: string | null;
-  hasTransferHook: boolean;
-  hasTransferFee: boolean;
-  nonTransferable: boolean;
-};
+/**
+ * Public entry point for token-mint safety screening.
+ *
+ * The judgement itself lives in ./evaluate.ts; this module exists so callers
+ * keep importing one stable name while the evaluator is free to grow.
+ *
+ * The signature takes a mode rather than a bare founder address. v1's
+ * screenTokenMint(facts, founderAddress) could only express "I launched this
+ * token" -- it compared the freeze authority against a founder. Pointed at a
+ * token the user merely holds, that comparison is meaningless, which is why
+ * the third-party path was never wired up at all.
+ */
 
-export type TokenSafetyResult = {
-  allowed: boolean;
-  refusals: string[];
-  warnings: string[];
-  requiresAcknowledgement: boolean;
-};
+export {
+  TOKEN_SAFETY_MAX_FIXED_TRANSFER_FEE_BPS,
+  evaluateTokenMintSafety as screenTokenMint,
+  type TokenSafetyAcknowledgement,
+  type TokenSafetyRefusal,
+  type TokenSafetyRefusalCategory,
+  type TokenSafetyResult,
+  type TokenSafetyScreenContext,
+  type TokenSafetyWarning,
+} from './evaluate.js';
 
-export function screenTokenMint(
-  facts: TokenMintSafetyFacts,
-  founderAddress: string,
-): TokenSafetyResult {
-  const refusals: string[] = [];
-  const warnings: string[] = [];
-  if (facts.permanentDelegate) {
-    refusals.push('Permanent delegate can seize tokens from the project wallet.');
-  }
-  if (facts.hasTransferHook) refusals.push('Transfer hook runs arbitrary code on every transfer.');
-  if (facts.hasTransferFee) refusals.push('Transfer fee makes position amounts unreliable.');
-  if (facts.nonTransferable) refusals.push('Non-transferable tokens cannot be pooled.');
-  if (facts.freezeAuthority && facts.freezeAuthority !== founderAddress) {
-    refusals.push('Freeze authority is held by an address other than the registered founder.');
-  } else if (facts.freezeAuthority === founderAddress) {
-    warnings.push('You retain freeze authority and can freeze the managed position.');
-  }
-  if (facts.mintAuthority) {
-    warnings.push('Mint authority is still active and can change the circulating supply.');
-  }
-  return {
-    allowed: refusals.length === 0,
-    refusals,
-    warnings,
-    requiresAcknowledgement: refusals.length === 0 && warnings.length > 0,
-  };
-}
-
+export {
+  TOKEN_MINT_SAFETY_FACTS_VERSION,
+  normalizeAuthority,
+  type ExtensionLiveness,
+  type MintExtensionEvidence,
+  type TokenMintSafetyFacts,
+} from './facts.js';

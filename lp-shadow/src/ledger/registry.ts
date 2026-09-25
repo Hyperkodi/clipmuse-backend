@@ -2,7 +2,7 @@
  * The registry: tenants, the canonical strategy, and the pools being shadowed.
  *
  * This is the seam the parent bot talks to. Identity arrives already
- * authenticated — `upsertTenant` records it, it never establishes it — and the
+ * authenticated: `upsertTenant` records it, it never establishes it - and the
  * Telegram layer is just one caller of these functions.
  */
 import type { PrismaClient } from '../generated/prisma/client.js';
@@ -95,7 +95,7 @@ export async function publishStrategyVersion(
   const next = strategyOnly(params);
   // Canonical ordering matters: Postgres jsonb does not preserve key order, so
   // a plain JSON.stringify comparison against a stored row never matches and
-  // every restart would publish a fresh version — quietly destroying the
+  // every restart would publish a fresh version - quietly destroying the
   // versioning scheme this function exists to maintain.
   if (latest && canonicalJson(latest.paramsJson) === canonicalJson(next)) {
     return { id: latest.id, version: latest.version };
@@ -116,8 +116,7 @@ export async function publishStrategyVersion(
 /**
  * Strips the per-pool fields out of `Params`.
  *
- * Pool address, label and NAV belong to the ManagedPool, not the strategy —
- * leaving them in would make every pool look like its own strategy version and
+ * Pool address, label and NAV belong to the ManagedPool, not the strategy: * leaving them in would make every pool look like its own strategy version and
  * destroy the aggregate claim.
  */
 /** Stable serialization for comparing parameter sets across a jsonb round-trip. */
@@ -174,7 +173,7 @@ export async function setPoolMode(
       stoppedAt,
       // Stopping stamps the run into the uniqueness key so the pool can be
       // re-added as a fresh run; live rows always carry 0. Reviving a stopped
-      // row therefore has to reclaim slot 0 — and if another live run already
+      // row therefore has to reclaim slot 0 - and if another live run already
       // holds it, the unique constraint says so rather than letting two live
       // runs of one pool coexist.
       runSeq: stoppedAt ? BigInt(stoppedAt.getTime()) : BigInt(0),
@@ -186,7 +185,7 @@ export async function setPoolMode(
  * Every pool the loop should be ticking.
  *
  * Only SHADOW is accepted. When a signing phase adds LIVE it must be an
- * explicit, separate opt-in here — never a value this function silently starts
+ * explicit, separate opt-in here: never a value this function silently starts
  * acting on.
  */
 export async function listActivePools(prisma: PrismaClient): Promise<ActivePool[]> {
@@ -226,7 +225,7 @@ export type TrackRecordRow = {
  *
  * Counts STOPPED pools deliberately. Dropping pools that did badly turns "beat
  * HODL on 14 of 20" into marketing rather than evidence, and there is no way to
- * add that credibility back later — so the survivorship decision is made here,
+ * add that credibility back later: so the survivorship decision is made here,
  * once, rather than at each call site.
  */
 export async function trackRecord(

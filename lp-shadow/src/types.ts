@@ -44,7 +44,7 @@ export type InventoryPolicy = {
  * DLMM bins hold one asset on each side of the active bin: bins below the
  * active bin are entirely quote, bins above are entirely base, and the active
  * bin holds a mix. Tracking bins individually is what makes impermanent loss
- * fall out of the simulation for free — when the active bin crosses bin `i`,
+ * fall out of the simulation for free: when the active bin crosses bin `i`,
  * bin `i`'s inventory converts at bin `i`'s own price, not at the market price.
  */
 export type VirtualBin = {
@@ -84,7 +84,7 @@ export type Signals = {
   volSlowAnnual: number;
   /** Number of returns folded into the EWMAs so far. */
   volSamples: number;
-  /** True once `volSamples` clears `volMinSamples` — vol is worth sizing off. */
+  /** True once `volSamples` clears `volMinSamples` - vol is worth sizing off. */
   volReliable: boolean;
   /** Price within settle_band for settle_min. */
   settled: boolean;
@@ -106,7 +106,7 @@ export type CostEstimate = {
   txFeesUsd: number;
   /**
    * Position rent is refundable on close, so it nets to 0. Rent for bin arrays
-   * that do not exist yet is sunk — those lamports are never coming back.
+   * that do not exist yet is sunk: those lamports are never coming back.
    */
   rentDeltaUsd: number;
   totalUsd: number;

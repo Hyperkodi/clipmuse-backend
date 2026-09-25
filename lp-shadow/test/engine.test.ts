@@ -40,7 +40,7 @@ import {
 const reasonMatching = (reasons: string[], pattern: RegExp): string | undefined =>
   reasons.find((r) => pattern.test(r));
 
-describe('decide — EXIT gate', () => {
+describe('decide - EXIT gate', () => {
   it('exits once volume/TVL has been under the floor for the full dwell', () => {
     const ts = T0;
     const decision = decide(
@@ -88,7 +88,7 @@ describe('decide — EXIT gate', () => {
   });
 });
 
-describe('decide — REBALANCE gate', () => {
+describe('decide - REBALANCE gate', () => {
   const oorSnapshot = snapshot({ activeBinId: 1030 });
 
   it('holds when out of range but the dwell has not elapsed', () => {
@@ -166,7 +166,7 @@ describe('decide — REBALANCE gate', () => {
     );
   });
 
-  it('holds when the pool fee APR is unknown — an unpriceable gate never fires', () => {
+  it('holds when the pool fee APR is unknown - an unpriceable gate never fires', () => {
     const decision = decide(
       oorSnapshot,
       position({ oorSince: T0 - 45 * MIN }),
@@ -220,7 +220,7 @@ describe('decide — REBALANCE gate', () => {
   });
 });
 
-describe('decide — COMPOUND gate', () => {
+describe('decide - COMPOUND gate', () => {
   it('compounds once pending fees clear max(min_fees_usd, pct of NAV)', () => {
     const decision = decide(
       snapshot(),
@@ -238,7 +238,7 @@ describe('decide — COMPOUND gate', () => {
     );
   });
 
-  it('holds just below the threshold — the NAV term includes the pending fees', () => {
+  it('holds just below the threshold - the NAV term includes the pending fees', () => {
     // NAV 10_000 + 5 pending -> 0.05% of NAV is 5.0025, so exactly 5 is short.
     const decision = decide(
       snapshot(),
@@ -269,7 +269,7 @@ describe('decide — COMPOUND gate', () => {
     );
   });
 
-  it('does not compound while out of range — nothing is accruing there', () => {
+  it('does not compound while out of range - nothing is accruing there', () => {
     const decision = decide(
       snapshot({ activeBinId: 1030 }),
       position({ pendingFeesQuote: 500, oorSince: T0 - 5 * MIN }),
@@ -284,7 +284,7 @@ describe('decide — COMPOUND gate', () => {
   });
 });
 
-describe('decide — precedence and terminal state', () => {
+describe('decide - precedence and terminal state', () => {
   it('EXIT wins over a fully-armed REBALANCE', () => {
     const decision = decide(
       snapshot({ activeBinId: 1030 }),
@@ -372,7 +372,7 @@ describe('cost estimator', () => {
       costInputs({ swapOutValueUsd: null, quotePriceImpactPct: null }),
       params(),
     );
-    // 50 bps of $5,000 — a broken quote endpoint makes rebalancing look
+    // 50 bps of $5,000 - a broken quote endpoint makes rebalancing look
     // expensive, never free.
     expect(viaTolerance.slippageUsd).toBeCloseTo(25, 6);
   });
@@ -466,7 +466,7 @@ describe('virtual position mechanics', () => {
     const hodlValue = markBenchmarks(hodl, marked, upper).hodlNavUsd;
 
     expect(hodlValue).toBeGreaterThan(10_000);
-    // The LP sold base into the rally, so it lags HODL — that gap is the thing
+    // The LP sold base into the rally, so it lags HODL - that gap is the thing
     // fees have to out-earn.
     expect(lpValue).toBeLessThan(hodlValue);
     expect(lpValue).toBeGreaterThan(10_000);
